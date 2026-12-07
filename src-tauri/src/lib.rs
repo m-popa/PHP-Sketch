@@ -104,6 +104,7 @@ fn detect_php_binaries() -> Vec<PhpBinary> {
     }
 
     if let Ok(home) = std::env::var("HOME") {
+        candidates.push(format!("{home}/Library/Application Support/Flock/bin/php"));
         candidates.push(format!("{home}/Library/Application Support/Herd/bin/php"));
     }
 
@@ -261,6 +262,38 @@ fn run_ssh_snippet(ssh: &SshConfig, code: &str) -> Result<RunResponse, String> {
     })
 }
 
+fn resolve_php_bin(php_path: Option<&str>) -> String {
+    if let Some(p) = php_path.map(str::trim).filter(|s| !s.is_empty() && *s != "php") {
+        return p.to_string();
+    }
+
+    let mut candidates = vec![
+        "/opt/homebrew/bin/php".to_string(),
+        "/usr/local/bin/php".to_string(),
+    ];
+    if let Ok(home) = std::env::var("HOME") {
+        candidates.push(format!("{home}/Library/Application Support/Flock/bin/php"));
+        candidates.push(format!("{home}/Library/Application Support/Herd/bin/php"));
+    }
+    if let Ok(entries) = std::fs::read_dir("/opt/homebrew/opt") {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("php@") || name == "php" {
+                candidates.push(entry.path().join("bin/php").to_string_lossy().into_owned());
+            }
+        }
+    }
+
+    for candidate in candidates {
+        if Path::new(&candidate).is_file() {
+            return candidate;
+        }
+    }
+
+    "php".to_string()
+}
+
 #[tauri::command]
 fn run_snippet(
     project_path: Option<String>,
@@ -271,11 +304,7 @@ fn run_snippet(
     if let Some(ref ssh_cfg) = ssh {
         return run_ssh_snippet(ssh_cfg, &code);
     }
-    let php_bin = php_path
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("php");
+    let php_bin = resolve_php_bin(php_path.as_deref());
 
     let project_dir = project_path
         .as_deref()
@@ -307,7 +336,7 @@ fn run_snippet(
         return Err(format!("PHP worker does not exist: {}", worker.display()));
     }
 
-    let mut cmd = Command::new(php_bin);
+    let mut cmd = Command::new(&php_bin);
     cmd.arg(&worker);
     if let Some(ref canonical) = project_dir {
         cmd.arg(canonical).current_dir(canonical);
