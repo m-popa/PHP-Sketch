@@ -167,7 +167,7 @@ export function SettingsModal({keybindings, onChange, onClose}: Props) {
                             <div className="about-panel">
                                 <div className="brand-mark" style={{width: 48, height: 48, fontSize: 24}}>L</div>
                                 <h3>Laravel Lab</h3>
-                                <p className="muted">Version 0.1.0 · MIT License</p>
+                                <p className="muted">Version 0.1.0-beta.1 · MIT License</p>
                                 <p className="about-desc">
                                     A local-first, open-source PHP &amp; Laravel snippet workbench built with Tauri, Rust, and React.
                                 </p>

@@ -425,7 +425,15 @@ pub fn run() {
                         true,
                         Some("CmdOrCtrl+,"),
                     )?;
+                    let updates_item = MenuItem::with_id(
+                        handle,
+                        "action:check-updates",
+                        "Check for Updates...",
+                        true,
+                        None::<&str>,
+                    )?;
                     let _ = app_menu.insert(&settings_item, 1);
+                    let _ = app_menu.insert(&updates_item, 2);
                 }
             }
             menu.insert(&action_menu, 4)?;

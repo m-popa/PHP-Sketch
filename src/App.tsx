@@ -170,6 +170,13 @@ export default function App() {
     const [queriesOpen, setQueriesOpen] = useState(true);
     const [sshOpen, setSshOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [updateOpen, setUpdateOpen] = useState(false);
+    const [updateStatus, setUpdateStatus] = useState<{
+        checking: boolean;
+        latest?: string;
+        url?: string;
+        error?: string;
+    }>({checking: false});
     const [keybindings, setKeybindings] = useState<Keybindings>(() => {
         try {
             const raw = localStorage.getItem("keybindings");
@@ -235,6 +242,7 @@ export default function App() {
             listen("action:run", () => runRef.current()),
             listen("action:open-project", () => chooseProjectRef.current()),
             listen("action:settings", () => setSettingsOpen(true)),
+            listen("action:check-updates", () => checkForUpdates()),
         ];
         return () => {
             unsubs.forEach((p) => p.then((fn) => fn()));
@@ -270,6 +278,26 @@ export default function App() {
         const selected = await open({directory: true, multiple: false, title: "Choose Laravel project"});
         if (typeof selected === "string") {
             openProjectPath(selected);
+        }
+    }
+
+    async function checkForUpdates() {
+        setUpdateOpen(true);
+        setUpdateStatus({checking: true});
+        try {
+            const res = await fetch("https://api.github.com/repos/laravel-lab/laravel-lab/releases/latest");
+            if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+            const data = await res.json();
+            setUpdateStatus({
+                checking: false,
+                latest: data.tag_name ?? data.name,
+                url: data.html_url,
+            });
+        } catch (e) {
+            setUpdateStatus({
+                checking: false,
+                error: e instanceof Error ? e.message : String(e),
+            });
         }
     }
 
@@ -652,6 +680,40 @@ export default function App() {
                     onChange={setKeybindings}
                     onClose={() => setSettingsOpen(false)}
                 />
+            )}
+
+            {updateOpen && (
+                <div className="modal-backdrop" onClick={() => setUpdateOpen(false)}>
+                    <div className="modal-card" style={{width: "min(440px, 92vw)", minHeight: "auto"}} onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-head">
+                            <span>Check for Updates</span>
+                            <button type="button" className="tab-close" onClick={() => setUpdateOpen(false)} aria-label="Close">
+                                <X size={16}/>
+                            </button>
+                        </div>
+                        <div className="ssh-form">
+                            <p style={{margin: 0, fontSize: 13}}>
+                                Current version: <strong>0.1.0-beta.1</strong>
+                            </p>
+                            {updateStatus.checking && <p className="muted" style={{margin: 0}}>Checking GitHub Releases…</p>}
+                            {updateStatus.error && (
+                                <p className="error-block" style={{margin: 0, fontSize: 12}}>
+                                    Could not check for updates: {updateStatus.error}
+                                </p>
+                            )}
+                            {!updateStatus.checking && !updateStatus.error && updateStatus.latest && (
+                                <p style={{margin: 0, fontSize: 13}}>
+                                    Latest release: <strong>{updateStatus.latest}</strong>{" "}
+                                    {updateStatus.url && (
+                                        <a href={updateStatus.url} target="_blank" rel="noreferrer" style={{color: "var(--accent-text)"}}>
+                                            View on GitHub
+                                        </a>
+                                    )}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
             )}
         </main>
     );
