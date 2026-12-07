@@ -1,14 +1,24 @@
 # Laravel Lab
 
-A local-first, open-source Laravel snippet workbench for macOS. Early prototype, v0.1.0.
+A local-first, open-source PHP & Laravel snippet workbench for macOS, built with Tauri, Rust, and React.
+
+## Features
+
+- **Laravel & Standalone PHP**: Run snippets against any local Laravel project (`artisan`, `vendor/autoload.php`, `bootstrap/app.php`) or run standalone PHP without selecting a project. No `<?php` tag required.
+- **Multi-Tab Workspace**: Open multiple tabs (`⌘T`), close tabs (`⌘W`), and switch with `⌘1`–`⌘9`, each with its own project/SSH target, PHP binary, editor history, and output.
+- **SSH Remote Execution**: Connect to remote servers via OpenSSH (`Action → Connect via SSH` or the topbar **SSH** button) with saved connection profiles, private key selection, and color-coded `SSH` / `LOCAL` badges.
+- **PHP Binary Selector**: Uses `php` on `PATH` by default and auto-detects Homebrew and Laravel Herd PHP binaries.
+- **Eloquent & Query Inspector**: Collapsible model/collection cards with preserved column order, formatted timestamps, **Copy JSON**, and a **Queries** panel showing SQL, bindings, and execution time (`ms`).
+- **Themes**: Full UI + Monaco Editor themes (`GitHub Dark`, `GitHub Light`, `Dracula`, `One Dark`, `Monokai`) synced with the native `Theme` menu.
+- **Customizable Shortcuts & Settings**: Open Settings (`⌘,` or `Laravel Lab → Settings...`) to customize keyboard shortcuts.
 
 ## Requirements
 
 - macOS with Xcode Command Line Tools
 - Node.js 20+
 - Rust stable
-- PHP CLI available as `php` on PATH
-- A Laravel project with Composer dependencies installed
+- PHP CLI available as `php` on `PATH` (or via Homebrew / Herd)
+- OpenSSH (`ssh`) for remote connections
 
 ## Run
 
@@ -17,12 +27,11 @@ npm install
 npm run tauri dev
 ```
 
-Choose a Laravel project directory containing `artisan`, `vendor/autoload.php`, and `bootstrap/app.php`.
-
-Write a snippet and press **Run** or `Cmd + Enter`. Return a value to inspect it:
+Write a snippet and press **Run** (`⌘R` or `⌘Enter`). Return a value (or leave the final expression) to inspect it:
 
 ```php
-return App\Models\User::query()->count();
+$user = User::first();
+$user;
 ```
 
 ## Build
@@ -35,15 +44,7 @@ The macOS bundle will be generated under `src-tauri/target/release/bundle/`.
 
 ## Important security note
 
-Laravel Lab executes arbitrary PHP snippets in the selected project's environment. A snippet has the same filesystem, database, network, and process permissions as the PHP process. Use trusted code and development projects only. This prototype is not a sandbox and should not be used against production environments.
-
-## Current limitations
-
-- Starts a fresh PHP process and Laravel bootstrap for each execution.
-- Uses the `php` executable found on PATH; PHP version selection is not implemented yet.
-- Supports snippets that use `return` to provide an inspectable result.
-- Eloquent models are currently normalized through `toArray()`.
-- No persistent variables between runs, saved snippets, or SQL inspector yet.
+Laravel Lab executes arbitrary PHP snippets in the selected local or remote environment. A snippet has the same filesystem, database, network, and process permissions as the PHP process. Use trusted code and exercise caution when connected to remote/production servers.
 
 ## License
 
