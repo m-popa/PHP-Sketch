@@ -1,5 +1,12 @@
 import {useEffect, useState} from "react";
-import {Info, Keyboard, RotateCcw, Settings, X} from "lucide-react";
+import {open} from "@tauri-apps/plugin-dialog";
+import {Cpu, FolderOpen, Info, Keyboard, RotateCcw, Settings, X} from "lucide-react";
+
+export type PhpBinary = {
+    path: string;
+    version: string;
+    label: string;
+};
 
 export type ShortcutAction =
     | "run"
@@ -67,11 +74,14 @@ export function eventToCombo(e: KeyboardEvent): string | null {
 type Props = {
     keybindings: Keybindings;
     onChange: (next: Keybindings) => void;
+    phpBinaries: PhpBinary[];
+    phpPath: string;
+    onPhpPathChange: (path: string) => void;
     onClose: () => void;
 };
 
-export function SettingsModal({keybindings, onChange, onClose}: Props) {
-    const [tab, setTab] = useState<"shortcuts" | "about">("shortcuts");
+export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPhpPathChange, onClose}: Props) {
+    const [tab, setTab] = useState<"shortcuts" | "php" | "about">("shortcuts");
     const [search, setSearch] = useState("");
     const [recording, setRecording] = useState<ShortcutAction | null>(null);
 
@@ -129,6 +139,13 @@ export function SettingsModal({keybindings, onChange, onClose}: Props) {
                             <span>Shortcuts</span>
                         </div>
                         <div
+                            className={`ssh-item${tab === "php" ? " active" : ""}`}
+                            onClick={() => setTab("php")}
+                        >
+                            <Cpu size={14}/>
+                            <span>PHP</span>
+                        </div>
+                        <div
                             className={`ssh-item${tab === "about" ? " active" : ""}`}
                             onClick={() => setTab("about")}
                         >
@@ -138,7 +155,43 @@ export function SettingsModal({keybindings, onChange, onClose}: Props) {
                     </aside>
 
                     <div className="ssh-form">
-                        {tab === "shortcuts" ? (
+                        {tab === "php" ? (
+                            <div className="php-settings">
+                                <label>
+                                    <span>Detected PHP Binaries</span>
+                                    <select
+                                        className="php-select-input"
+                                        value={phpBinaries.some((b) => b.path === phpPath) ? phpPath : ""}
+                                        onChange={(e) => onPhpPathChange(e.target.value)}
+                                    >
+                                        <option value="">Default (auto-detect)</option>
+                                        {phpBinaries.map((b) => (
+                                            <option key={b.path} value={b.path}>{b.label}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>Custom PHP Binary Path</span>
+                                    <div className="ssh-key-row">
+                                        <input
+                                            value={phpPath}
+                                            placeholder="/opt/homebrew/bin/php"
+                                            onChange={(e) => onPhpPathChange(e.target.value)}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="secondary"
+                                            onClick={async () => {
+                                                const selected = await open({directory: false, multiple: false, title: "Select PHP binary"});
+                                                if (typeof selected === "string") onPhpPathChange(selected);
+                                            }}
+                                        >
+                                            <FolderOpen size={14}/> Select
+                                        </button>
+                                    </div>
+                                </label>
+                            </div>
+                        ) : tab === "shortcuts" ? (
                             <>
                                 <input
                                     placeholder="Search shortcuts…"

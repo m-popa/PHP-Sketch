@@ -3,10 +3,10 @@ import Editor from "@monaco-editor/react";
 import {invoke} from "@tauri-apps/api/core";
 import {listen} from "@tauri-apps/api/event";
 import {open} from "@tauri-apps/plugin-dialog";
-import {Braces, Check, ChevronDown, ChevronRight, Copy, Cpu, Database, FolderOpen, History, Palette, Play, Plus, Server, Settings, ShieldAlert, Terminal, X} from "lucide-react";
+import {Braces, Check, ChevronDown, ChevronRight, Copy, Database, FolderOpen, History, Palette, Play, Plus, Server, Settings, ShieldAlert, Terminal, X} from "lucide-react";
 import {THEME_LIST, ThemeId, applyUiTheme, defineMonacoThemes, isThemeId, registerPhpSnippetTokenizer} from "./themes";
 import {SshConnection, SshModal} from "./SshModal";
-import {DEFAULT_KEYBINDINGS, Keybindings, SettingsModal, eventToCombo, formatShortcut} from "./SettingsModal";
+import {DEFAULT_KEYBINDINGS, Keybindings, PhpBinary, SettingsModal, eventToCombo, formatShortcut} from "./SettingsModal";
 
 type QueryLog = {
     sql: string;
@@ -26,12 +26,6 @@ type RunResult = {
     result?: unknown;
     error?: { class?: string; message?: string; file?: string; line?: number } | string;
     meta?: RunMeta;
-};
-
-type PhpBinary = {
-    path: string;
-    version: string;
-    label: string;
 };
 
 type Obj = Record<string, unknown>;
@@ -429,22 +423,6 @@ export default function App() {
                         <Server size={15}/> {activeTab.ssh ? (activeTab.ssh.label || activeTab.ssh.host) : "SSH"}
                     </button>
                 </div>
-                {phpBinaries.length > 0 && (
-                    <label className="theme-picker" title="PHP Binary">
-                        <Cpu size={14}/>
-                        <select
-                            className="theme-select"
-                            aria-label="PHP Binary"
-                            value={activeTab.phpPath}
-                            onChange={(e) => updateTab(activeTab.id, {phpPath: e.target.value})}
-                        >
-                            <option value="">Default (php on PATH)</option>
-                            {phpBinaries.map((b) => (
-                                <option key={b.path} value={b.path}>{b.label}</option>
-                            ))}
-                        </select>
-                    </label>
-                )}
                 <label className="theme-picker" title="Editor & UI Theme">
                     <Palette size={14}/>
                     <select
@@ -678,6 +656,9 @@ export default function App() {
                 <SettingsModal
                     keybindings={keybindings}
                     onChange={setKeybindings}
+                    phpBinaries={phpBinaries}
+                    phpPath={activeTab.phpPath}
+                    onPhpPathChange={(p) => updateTab(activeTab.id, {phpPath: p})}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}

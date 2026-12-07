@@ -758,6 +758,23 @@ pre {
     color: var(--text-secondary);
 }
 
+.php-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.php-select-input {
+    background: var(--bg-pane);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+}
+
 .result-header {
     display: flex;
     align-items: center;
