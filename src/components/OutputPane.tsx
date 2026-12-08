@@ -49,6 +49,7 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                     </div>
                 )}
                 {copyError && <div role="alert" className="error-block">{copyError}</div>}
+                {activeTab.result?.meta?.output_truncated && <div role="status" className="error-block">Output truncated at 1 MiB.</div>}
                 {activeTab.error && <div className="error-block">{activeTab.error}</div>}
                 {activeTab.result?.output && <>
                     <div className="result-label">STDOUT</div>

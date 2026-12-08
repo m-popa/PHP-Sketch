@@ -106,14 +106,6 @@ button, select {
     min-width: 0;
 }
 
-.project-path {
-    color: var(--text-secondary);
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .theme-picker {
     display: inline-flex;
     align-items: center;
@@ -916,3 +908,89 @@ pre {
     color: var(--text-muted);
     word-break: break-word;
 }
+
+.project-switcher {
+    position: relative;
+    min-width: 0;
+    max-width: 280px;
+    flex: 1;
+}
+
+.project-trigger {
+    width: 100%;
+    justify-content: flex-start;
+}
+
+.project-trigger span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.project-switcher svg { flex-shrink: 0; }
+
+.project-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: min(360px, calc(100vw - 32px));
+    max-height: min(520px, calc(100vh - 100px));
+    overflow-y: auto;
+    z-index: 50;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-pane);
+    box-shadow: 0 12px 32px #0004;
+}
+
+.project-menu-caption {
+    padding: 9px 10px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+}
+
+.project-menu-action, .project-recent-select {
+    width: 100%;
+    justify-content: flex-start;
+    background: transparent;
+    color: var(--text-primary);
+    text-align: left;
+    font-size: 12px;
+    gap: 10px;
+}
+
+.project-menu-action:hover, .project-recent-row:hover { background: var(--bg-hover); }
+.project-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.project-menu-divider { height: 1px; background: var(--border); margin: 6px 4px; }
+.project-recents { max-height: 290px; overflow-y: auto; }
+.project-recent-row { display: flex; align-items: center; border-radius: 7px; }
+.project-recent-select { flex: 1; min-width: 0; }
+.project-recent-text { flex: 1; min-width: 0; }
+.project-recent-text strong, .project-recent-text small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.project-recent-text strong { font-size: 12px; font-weight: 500; }
+.project-recent-text small { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.project-selected { color: var(--accent-text); margin-left: auto; }
+.project-recent-remove { background: transparent; color: var(--text-muted); padding: 8px; margin-right: 4px; }
+.project-recent-remove:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.project-menu-empty, .project-menu-note { font-size: 11px; color: var(--text-muted); padding: 8px 10px; margin: 0; }
+.project-menu-note { border-top: 1px solid var(--border); margin-top: 6px; }
+
+.php-runtime-picker { position: relative; }
+.php-runtime-trigger { background: transparent; color: var(--text-secondary); padding: 4px 8px; font-size: 12px; }
+.php-runtime-trigger small { color: var(--text-muted); font-size: 10px; }
+.php-runtime-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 45; width: min(390px, 85vw); padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-pane); box-shadow: 0 12px 32px #0004; }
+.php-runtime-panel label { display: grid; gap: 8px; font-size: 12px; color: var(--text-primary); margin-bottom: 12px; }
+.php-runtime-panel select { width: 100%; padding: 8px; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; }
+.php-runtime-panel p { font-size: 11px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+.php-runtime-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.php-runtime-panel button { font-size: 11px; }

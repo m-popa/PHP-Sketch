@@ -42,6 +42,27 @@ npm run tauri build
 
 The macOS bundle will be generated under `src-tauri/target/release/bundle/`.
 
+## PHP selection
+
+Click the PHP version in the editor heading to choose a runtime for the active tab.
+New tabs inherit the standalone default from Settings. Opening another project resets
+the tab override and uses that project's saved preference, or Automatic if none exists.
+“Remember for project” saves the current selection for tabs using that project preference.
+Selecting Automatic and remembering it removes the effect of a previously pinned binary.
+SSH connections continue to use their separate remote PHP setting.
+
+Automatic resolution checks `.php-version` first (for example `8.4` or `8.4.28`),
+then Flock project registration, then Herd's `which-php` command. Otherwise it uses
+PHP from PATH or a discovered installation. Discovery includes Flock, Herd,
+Homebrew under both `/opt/homebrew` and `/usr/local`, and Herd's Windows bin directory.
+Other managers can be used through a PHP wrapper on PATH or a custom executable.
+Composer constraints are not treated as exact runtime pins.
+
+The selector shows the resolved version, source, and executable path. Refresh rescans
+installed binaries; Run resolves again before executing. A missing explicitly selected
+binary or `.php-version` requirement produces an error rather than a silent fallback.
+The old global PHP setting is migrated to the standalone default only.
+
 ## App icons
 
 `app-icon.png` is the source artwork. Regenerate the desktop icons with:

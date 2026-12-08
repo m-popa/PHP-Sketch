@@ -1,3 +1,7 @@
+import {ExternalLink} from "./components/ExternalLink";
+import {REPOSITORY_URL} from "./lib/releases";
+import {version} from "../package.json";
+import {shortcutConflict} from "./lib/shortcuts";
 import {useEffect, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
 import {Cpu, FolderOpen, Info, Keyboard, RotateCcw, Settings, X} from "lucide-react";
@@ -10,6 +14,8 @@ export type PhpBinary = {
 
 export type ShortcutAction =
     | "run"
+    | "stop"
+    | "reopenTab"
     | "newTab"
     | "closeTab"
     | "openProject"
@@ -21,6 +27,8 @@ export type Keybindings = Record<ShortcutAction, string>;
 
 export const DEFAULT_KEYBINDINGS: Keybindings = {
     run: "Mod+R",
+    stop: "Mod+.",
+    reopenTab: "Mod+Shift+T",
     newTab: "Mod+T",
     closeTab: "Mod+W",
     openProject: "Mod+O",
@@ -31,6 +39,8 @@ export const DEFAULT_KEYBINDINGS: Keybindings = {
 
 const ACTION_LABELS: Record<ShortcutAction, string> = {
     run: "Run Snippet",
+    stop: "Stop Execution",
+    reopenTab: "Reopen Closed Tab",
     newTab: "New Tab",
     closeTab: "Close Tab",
     openProject: "Open Project",
@@ -83,6 +93,7 @@ type Props = {
 export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPhpPathChange, onClose}: Props) {
     const [tab, setTab] = useState<"shortcuts" | "php" | "about">("shortcuts");
     const [search, setSearch] = useState("");
+    const [shortcutError, setShortcutError] = useState("");
     const [recording, setRecording] = useState<ShortcutAction | null>(null);
 
     useEffect(() => {
@@ -96,6 +107,9 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
             }
             const combo = eventToCombo(e);
             if (combo) {
+                const conflict = shortcutConflict(combo, recording, keybindings);
+                if (conflict) { setShortcutError(conflict); return; }
+                setShortcutError("");
                 onChange({...keybindings, [recording]: combo});
                 setRecording(null);
             }
@@ -158,13 +172,13 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                         {tab === "php" ? (
                             <div className="php-settings">
                                 <label>
-                                    <span>Detected PHP Binaries</span>
+                                    <span>Standalone PHP default</span>
                                     <select
                                         className="php-select-input"
                                         value={phpBinaries.some((b) => b.path === phpPath) ? phpPath : ""}
                                         onChange={(e) => onPhpPathChange(e.target.value)}
                                     >
-                                        <option value="">Default (auto-detect)</option>
+                                        <option value="">Automatic (PATH / installed PHP)</option>
                                         {phpBinaries.map((b) => (
                                             <option key={b.path} value={b.path}>{b.label}</option>
                                         ))}
@@ -198,6 +212,7 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                 />
+                                {shortcutError && <p role="alert" className="error-block">{shortcutError}</p>}
                                 <div className="shortcuts-list">
                                     {entries.map((action) => {
                                         const isRec = recording === action;
@@ -218,9 +233,10 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                             </>
                         ) : (
                             <div className="about-panel">
-                                <div className="brand-mark" style={{width: 48, height: 48, fontSize: 24}}>L</div>
+                                <img className="brand-mark" width={48} height={48} alt="" src={new URL("../src-tauri/icons/128x128.png", import.meta.url).href}/>
                                 <h3>Laravel Lab</h3>
-                                <p className="muted">Version 0.1.0-beta.1 · MIT License</p>
+                                <p className="muted">Version {version} · MIT License</p>
+                                <ExternalLink href={`${REPOSITORY_URL}/issues/new?template=bug_report.yml`}>Report a bug</ExternalLink>
                                 <p className="about-desc">
                                     A local-first, open-source PHP &amp; Laravel snippet workbench built with Tauri, Rust, and React.
                                 </p>

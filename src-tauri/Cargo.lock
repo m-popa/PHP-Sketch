@@ -1693,6 +1693,7 @@ dependencies = [
 name = "laravel-lab"
 version = "0.1.0-beta.1"
 dependencies = [
+ "libc",
  "serde",
  "serde_json",
  "tauri",

@@ -1,8 +1,10 @@
+import {PhpSelector} from "./components/PhpSelector";
+import {usePhpRuntime} from "./hooks/usePhpRuntime";
 import {useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
 import {ShieldAlert} from "lucide-react";
 import {SshModal} from "./SshModal";
-import {SettingsModal} from "./SettingsModal";
+import {SettingsModal, type ShortcutAction} from "./SettingsModal";
 import {AppToolbar} from "./components/AppToolbar";
 import {TabBar} from "./components/TabBar";
 import {SnippetEditor} from "./components/SnippetEditor";
@@ -16,16 +18,17 @@ import {useNativeMenu} from "./hooks/useNativeMenu";
 import {useReleaseCheck} from "./hooks/useReleaseCheck";
 
 export default function App() {
-    const {tabs, activeTab, setActiveTabId, updateTab, addTab, closeTab} = useTabs();
-    const {phpBinaries, recentProjects, setRecentProjects, keybindings, setKeybindings,
-        sshConnections, setSshConnections, theme, setTheme} = useAppPreferences(activeTab.phpPath);
+    const {tabs, activeTab, setActiveTabId, updateTab, addTab, closeTab, reopenTab, canReopen, sessionError} = useTabs();
+    const {phpBinaries, refreshPhpBinaries, recentProjects, setRecentProjects, keybindings, setKeybindings,
+        sshConnections, setSshConnections, theme, setTheme} = useAppPreferences();
     const [sshOpen, setSshOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const {updateOpen, setUpdateOpen, updateStatus, checkForUpdates} = useReleaseCheck();
-    const runSnippet = useSnippetRunner(activeTab, updateTab);
+    const php = usePhpRuntime(activeTab);
+    const {runSnippet, stopSnippet} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
     const openProjectPath = (path: string) => {
-        updateTab(activeTab.id, {project: path, ssh: null, result: null, error: ""});
-        setRecentProjects((prev) => [path, ...prev.filter((p) => p !== path)].slice(0, 10));
+        updateTab(activeTab.id, {project: path, phpPath: null, ssh: null, result: null, error: ""});
+        if (path) setRecentProjects((prev) => [path, ...prev.filter((p) => p !== path)].slice(0, 10));
     };
 
     async function chooseProject() {
@@ -35,26 +38,36 @@ export default function App() {
         }
     }
 
-    useNativeMenu({setTheme, openSsh: () => setSshOpen(true), run: runSnippet,
-        openProject: chooseProject, openSettings: () => setSettingsOpen(true), checkUpdates: checkForUpdates});
-    useAppShortcuts({keybindings, modalOpen: settingsOpen || sshOpen || updateOpen,
-        tabIds: tabs.map(tab => tab.id), selectTab: setActiveTabId,
-        actions: {
-            run: runSnippet, newTab: addTab, closeTab: () => closeTab(activeTab.id),
-            openProject: chooseProject, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
-            openSsh: () => setSshOpen(true), openSettings: () => setSettingsOpen(true),
-        },
-    });
+    const actions: Record<ShortcutAction, () => void> = {
+        run: runSnippet, stop: stopSnippet, reopenTab, newTab: addTab, closeTab: () => closeTab(activeTab.id),
+        openProject: chooseProject, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
+        openSsh: () => setSshOpen(true), openSettings: () => setSettingsOpen(true),
+    };
+    const modalOpen = settingsOpen || sshOpen || updateOpen;
+    const nativeMenu = useNativeMenu({setTheme, checkUpdates: checkForUpdates, actions, keybindings, blocked: modalOpen});
+    useAppShortcuts({keybindings, modalOpen, nativeActive: nativeMenu.active,
+        tabIds: tabs.map(tab => tab.id), selectTab: setActiveTabId, actions});
 
     return (
         <main className="app-shell">
             <AppToolbar activeTab={activeTab} recentProjects={recentProjects} openProjectPath={openProjectPath}
+                onRemoveRecent={path => setRecentProjects(previous => previous.filter(project => project !== path))}
                 chooseProject={chooseProject} onOpenSsh={() => setSshOpen(true)} theme={theme} setTheme={setTheme}
-                runSnippet={runSnippet} keybindings={keybindings} onOpenSettings={() => setSettingsOpen(true)}/>
+                runSnippet={runSnippet} stopSnippet={stopSnippet} keybindings={keybindings} onOpenSettings={() => setSettingsOpen(true)}/>
             <TabBar tabs={tabs} activeTab={activeTab} setActiveTabId={setActiveTabId} closeTab={closeTab}
-                addTab={addTab} newTabShortcut={keybindings.newTab}/>
+                addTab={addTab} reopenTab={reopenTab} canReopen={canReopen} newTabShortcut={keybindings.newTab}/>
+            {nativeMenu.error && <div role="alert" className="error-block">{nativeMenu.error}</div>}
+            {sessionError && <div role="alert" className="error-block">{sessionError}</div>}
             <section className="workspace">
                 <SnippetEditor activeTab={activeTab} theme={theme}
+                    phpSelector={activeTab.ssh ? <span className="muted" title={activeTab.ssh.phpPath}>PHP · SSH</span> :
+                        <PhpSelector key={`${activeTab.id}:${activeTab.project}`} runtime={php.runtime} error={php.error} phpPath={php.phpPath}
+                            inherited={php.inherited} override={activeTab.phpPath !== null} binaries={phpBinaries}
+                            project={Boolean(activeTab.project)} busy={activeTab.busy}
+                            onSelect={path => updateTab(activeTab.id, {phpPath: path, result: null, error: ""})}
+                            onRemember={() => { php.rememberProject(php.phpPath); updateTab(activeTab.id, {phpPath: null}); }}
+                            onRefresh={() => { php.refresh(); refreshPhpBinaries(); }}/>}
+
                     onCodeChange={code => updateTab(activeTab.id, {code})}/>
                 <OutputPane activeTab={activeTab}/>
             </section>
@@ -79,8 +92,8 @@ export default function App() {
                     keybindings={keybindings}
                     onChange={setKeybindings}
                     phpBinaries={phpBinaries}
-                    phpPath={activeTab.phpPath}
-                    onPhpPathChange={(p) => updateTab(activeTab.id, {phpPath: p})}
+                    phpPath={php.standalone}
+                    onPhpPathChange={php.setStandalone}
                     onClose={() => setSettingsOpen(false)}
                 />
             )}

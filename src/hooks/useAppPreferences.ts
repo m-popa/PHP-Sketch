@@ -3,7 +3,7 @@ import {invoke} from "@tauri-apps/api/core";
 import {DEFAULT_KEYBINDINGS, type Keybindings, type PhpBinary} from "../SettingsModal";
 import type {SshConnection} from "../SshModal";
 import {applyUiTheme, isThemeId, type ThemeId} from "../themes";
-export function useAppPreferences(phpPath: string) {
+export function useAppPreferences() {
     const [phpBinaries, setPhpBinaries] = useState<PhpBinary[]>([]);
     const [recentProjects, setRecentProjects] = useState<string[]>(() => {
         try {
@@ -40,13 +40,13 @@ export function useAppPreferences(phpPath: string) {
         localStorage.setItem("editor-theme", theme);
         void invoke("select_theme", {id: theme}).catch(console.error);
     }, [theme]);
-    useEffect(() => {
+    function refreshPhpBinaries() {
         void invoke<PhpBinary[]>("detect_php_binaries").then(setPhpBinaries).catch(console.error);
-    }, []);
-    useEffect(() => { localStorage.setItem("php-path", phpPath); }, [phpPath]);
+    }
+    useEffect(refreshPhpBinaries, []);
     useEffect(() => { localStorage.setItem("recent-projects", JSON.stringify(recentProjects)); }, [recentProjects]);
     useEffect(() => { localStorage.setItem("ssh-connections", JSON.stringify(sshConnections)); }, [sshConnections]);
     useEffect(() => { localStorage.setItem("keybindings", JSON.stringify(keybindings)); }, [keybindings]);
-    return {phpBinaries, recentProjects, setRecentProjects, keybindings, setKeybindings,
+    return {phpBinaries, refreshPhpBinaries, recentProjects, setRecentProjects, keybindings, setKeybindings,
         sshConnections, setSshConnections, theme, setTheme};
 }

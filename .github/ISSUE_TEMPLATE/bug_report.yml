@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a reproducible Laravel Lab beta issue
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Laravel Lab version
+      description: Find this in Settings → About.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and processor
+      placeholder: macOS version, Apple Silicon or Intel
+    validations:
+      required: true
+  - type: textarea
+    id: php
+    attributes:
+      label: PHP environment
+      description: PHP version, manager (Flock/Herd/Homebrew/custom), and local or SSH. Omit private paths and hostnames if unnecessary.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal snippet when relevant. Remove credentials, customer data, and private application code.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error message or screenshot
+      description: Redact secrets and personal information before attaching anything.

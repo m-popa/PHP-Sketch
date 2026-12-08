@@ -2,10 +2,9 @@ import type {Tab} from "../types";
 
 const starter = `// Write PHP directly — no <?php tag needed.
 
-$user = User::first();
-$user;`;
+return ['message' => 'Hello from Laravel Lab', 'php' => PHP_VERSION];`;
 
-export function createTab(phpPath = ""): Tab {
+export function createTab(phpPath: string | null = null): Tab {
     return {
         id: crypto.randomUUID(),
         project: "",
@@ -14,6 +13,7 @@ export function createTab(phpPath = ""): Tab {
         code: starter,
         result: null,
         busy: false,
+        runId: null,
         error: "",
     };
 }

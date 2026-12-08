@@ -9,6 +9,8 @@ export type QueryLog = {
 export type RunMeta = {
     time_ms?: number;
     query_count?: number;
+    output_truncated?: boolean;
+    php_version?: string;
     queries?: QueryLog[];
 };
 
@@ -23,11 +25,12 @@ export type RunResult = {
 export type Tab = {
     id: string;
     project: string;
-    phpPath: string;
+    phpPath: string | null;
     ssh: SshConnection | null;
     code: string;
     result: RunResult | null;
     busy: boolean;
+    runId: string | null;
     error: string;
 };
 

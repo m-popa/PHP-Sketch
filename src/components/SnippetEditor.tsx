@@ -1,11 +1,12 @@
+import type {ReactNode} from "react";
 import Editor from "@monaco-editor/react";
 import {Braces} from "lucide-react";
 import {tabTitle} from "../lib/tabs";
 import {defineMonacoThemes, registerPhpSnippetTokenizer, type ThemeId} from "../themes";
 import type {Tab} from "../types";
 
-export function SnippetEditor({activeTab, theme, onCodeChange}: {
-    activeTab: Tab; theme: ThemeId; onCodeChange: (code: string) => void;
+export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector}: {
+    activeTab: Tab; theme: ThemeId; onCodeChange: (code: string) => void; phpSelector: ReactNode;
 }) {
     return (
         <div className="pane editor-pane">
@@ -16,7 +17,7 @@ export function SnippetEditor({activeTab, theme, onCodeChange}: {
                         ? <span className="ssh-badge">SSH</span>
                         : <span className="local-badge">LOCAL</span>}
                 </span>
-                <span className="muted">PHP</span>
+                {phpSelector}
             </div>
             <div className="editor-host">
                 <Editor

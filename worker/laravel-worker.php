@@ -59,6 +59,7 @@ function __dd(mixed ...$vars): never
 
 $queries = [];
 $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $q) use (&$queries): void {
+    if (count($queries) >= 1000) { return; }
     $queries[] = ['sql' => $q->sql, 'bindings' => $q->bindings, 'time_ms' => round($q->time, 2)];
 });
 
@@ -68,6 +69,8 @@ function normalize(mixed $v, int $depth = 0): mixed
         return '[Maximum depth reached]';
     }
     
+    if (is_string($v) && strlen($v) > 1024 * 1024) { return substr($v, 0, 1024 * 1024).'[truncated]'; }
+
     if ($v === null || is_scalar($v)) {
         return $v;
     }
@@ -163,7 +166,14 @@ while (($line = fgets(STDIN)) !== false) {
     
     $queries = [];
     $start = microtime(true);
-    ob_start();
+    $captured = '';
+    $outputTruncated = false;
+    ob_start(static function (string $chunk) use (&$captured, &$outputTruncated): string {
+        $remaining = max(0, 1024 * 1024 - strlen($captured));
+        if (strlen($chunk) > $remaining) { $outputTruncated = true; }
+        $captured .= substr($chunk, 0, $remaining);
+        return '';
+    }, 8192);
     
     try {
         $rawResult = runInScope(prepare($code), $scope);
@@ -188,11 +198,12 @@ while (($line = fgets(STDIN)) !== false) {
     $output = '';
     
     while (ob_get_level() > $baseLevel) {
-        $output = ob_get_clean().$output;
+        ob_end_flush();
     }
     
-    $response['output'] = $output;
+    $response['output'] = $captured;
     $response['meta'] = [
+        'output_truncated' => $outputTruncated,
         'time_ms' => round((microtime(true) - $start) * 1000, 1),
         'query_count' => count($queries),
         'queries' => $queries,
