@@ -11,18 +11,44 @@ use Illuminate\Database\Events\QueryExecuted;
 use Symfony\Component\VarDumper\Dumper\CliDumper;
 use Symfony\Component\VarDumper\Cloner\VarCloner;
 
-$project = realpath($argv[1] ?? '');
-
-if ($project === false || !is_file("$project/artisan") || !is_file("$project/vendor/autoload.php")) {
-    fwrite(STDERR, "Invalid Laravel project.\n");
-    exit(1);
-}
-
 $out = fopen('php://stdout', 'wb'); // JSON protocol only; snippet output goes through ob_*
 
-require "$project/vendor/autoload.php";
-$app = require "$project/bootstrap/app.php";
-$app->make(Kernel::class)->bootstrap();
+function send($stream, array $data): void
+{
+    fwrite($stream, json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR).PHP_EOL);
+    fflush($stream);
+}
+
+try {
+    $project = realpath($argv[1] ?? '');
+    if ($project === false) {
+        throw new RuntimeException('The selected Laravel project directory does not exist.');
+    }
+    foreach ([
+        'artisan' => 'This directory does not contain artisan.',
+        'vendor/autoload.php' => 'Laravel dependencies are missing. Run composer install in the project.',
+        'bootstrap/app.php' => 'This project is missing bootstrap/app.php.',
+    ] as $file => $message) {
+        if (!is_file($project.'/'.$file)) {
+            throw new RuntimeException($message);
+        }
+    }
+
+    require $project.'/vendor/autoload.php';
+    $app = require $project.'/bootstrap/app.php';
+    if (!is_object($app) || !method_exists($app, 'make')) {
+        throw new RuntimeException('bootstrap/app.php did not return a Laravel application.');
+    }
+    $app->make(Kernel::class)->bootstrap();
+} catch (Throwable $e) {
+    send($out, ['ready' => false, 'error' => [
+        'class' => $e::class,
+        'message' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),
+    ]]);
+    exit(1);
+}
 
 final class DdHalt extends Exception
 {
@@ -58,10 +84,18 @@ function __dd(mixed ...$vars): never
 }
 
 $queries = [];
-$app['events']->listen(QueryExecuted::class, static function (QueryExecuted $q) use (&$queries): void {
-    if (count($queries) >= 1000) { return; }
-    $queries[] = ['sql' => $q->sql, 'bindings' => $q->bindings, 'time_ms' => round($q->time, 2)];
-});
+$queriesOmitted = 0;
+try {
+    $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $q) use (&$queries, &$queriesOmitted): void {
+        if (count($queries) >= 250) {
+            $queriesOmitted++;
+            return;
+        }
+        $queries[] = ['sql' => $q->sql, 'bindings' => $q->bindings, 'time_ms' => round($q->time, 2)];
+    });
+} catch (Throwable) {
+    // Query logging is optional for Laravel applications with a custom event setup.
+}
 
 function normalize(mixed $v, int $depth = 0): mixed
 {
@@ -109,10 +143,23 @@ function normalize(mixed $v, int $depth = 0): mixed
     }
     
     if ($v instanceof JsonSerializable || $v instanceof Illuminate\Contracts\Support\Arrayable) {
-        return normalize($v instanceof JsonSerializable ? $v->jsonSerialize() : $v->toArray(), $depth + 1);
+        try {
+            $data = $v instanceof JsonSerializable ? $v->jsonSerialize() : $v->toArray();
+            return normalize($data, $depth + 1);
+        } catch (Throwable $e) {
+            return ['class' => get_debug_type($v), 'error' => 'Could not serialize value: '.$e->getMessage()];
+        }
     }
-    
-    return ['class' => get_debug_type($v), 'description' => $v instanceof Stringable ? (string) $v : null];
+
+    $description = null;
+    if ($v instanceof Stringable) {
+        try {
+            $description = (string) $v;
+        } catch (Throwable $e) {
+            return ['class' => get_debug_type($v), 'error' => '__toString() failed: '.$e->getMessage()];
+        }
+    }
+    return ['class' => get_debug_type($v), 'description' => $description];
 }
 
 function prepare(string $code): string
@@ -145,12 +192,6 @@ function runInScope(string $__code, array &$__scope): mixed
     }
 }
 
-function send($stream, array $data): void
-{
-    fwrite($stream, json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR).PHP_EOL);
-    fflush($stream);
-}
-
 $scope = ['app' => $app];
 $baseLevel = ob_get_level();
 
@@ -165,6 +206,7 @@ while (($line = fgets(STDIN)) !== false) {
     }
     
     $queries = [];
+    $queriesOmitted = 0;
     $start = microtime(true);
     $captured = '';
     $outputTruncated = false;
@@ -205,8 +247,9 @@ while (($line = fgets(STDIN)) !== false) {
     $response['meta'] = [
         'output_truncated' => $outputTruncated,
         'time_ms' => round((microtime(true) - $start) * 1000, 1),
-        'query_count' => count($queries),
+        'query_count' => count($queries) + $queriesOmitted,
         'queries' => $queries,
+        'queries_omitted' => $queriesOmitted,
     ];
     
     send($out, $response);

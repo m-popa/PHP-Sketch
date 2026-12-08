@@ -45,13 +45,23 @@ function normalize(mixed $v, int $depth = 0): mixed
     }
 
     if ($v instanceof JsonSerializable) {
-        return normalize($v->jsonSerialize(), $depth + 1);
+        try {
+            return normalize($v->jsonSerialize(), $depth + 1);
+        } catch (Throwable $e) {
+            return ['class' => get_debug_type($v), 'error' => 'jsonSerialize() failed: '.$e->getMessage()];
+        }
     }
 
-    return [
-        'class' => get_debug_type($v),
-        'description' => $v instanceof Stringable ? (string) $v : null,
-    ];
+    $description = null;
+    if ($v instanceof Stringable) {
+        try {
+            $description = (string) $v;
+        } catch (Throwable $e) {
+            return ['class' => get_debug_type($v), 'error' => '__toString() failed: '.$e->getMessage()];
+        }
+    }
+
+    return ['class' => get_debug_type($v), 'description' => $description];
 }
 
 function prepare(string $code): string
