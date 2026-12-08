@@ -57,6 +57,9 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
     const [draft, setDraft] = useState<SshConnection>(() => activeSsh ? {...activeSsh} : emptyConn());
 
     const [password, setPassword] = useState(() => activeSsh ? sshPassword(activeSsh) ?? "" : "");
+    const [saveMessage, setSaveMessage] = useState("");
+    const savedSnapshot = useRef("");
+    const modalRef = useRef<HTMLDivElement>(null);
     const select = (conn: SshConnection) => {
         setDraft({...conn});
         setPassword(sshPassword(conn) ?? "");
@@ -66,7 +69,26 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
         const exists = connections.some((c) => c.id === conn.id);
         const next = exists ? connections.map((c) => (c.id === conn.id ? conn : c)) : [...connections, conn];
         onSave(next);
+        savedSnapshot.current = JSON.stringify(conn);
+        setSaveMessage("Connection saved");
     };
+
+    useEffect(() => {
+        modalRef.current?.focus();
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                onClose();
+            }
+        };
+        document.addEventListener("keydown", closeOnEscape, true);
+        return () => document.removeEventListener("keydown", closeOnEscape, true);
+    }, [onClose]);
+
+    useEffect(() => {
+        setSaveMessage("");
+    }, [draft]);
 
     const remove = (id: string) => {
         onSave(connections.filter((c) => c.id !== id));
@@ -109,8 +131,8 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
     const isSaved = connections.some((c) => c.id === draft.id);
 
     return (
-        <div className="modal-backdrop" onClick={onClose}>
-            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-backdrop">
+            <div className="modal-card" ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="SSH Connections">
                 <div className="modal-head">
                     <span><Server size={15}/> SSH Connections</span>
                     <div className="modal-actions">
@@ -125,7 +147,7 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
                             disabled={!valid}
                             onClick={() => upsert({...draft, label: draft.label.trim() || draft.host.trim()})}
                         >
-                            Save
+                            {saveMessage && savedSnapshot.current === JSON.stringify({...draft, label: draft.label.trim() || draft.host.trim()}) ? "Saved" : "Save"}
                         </button>
                         <button
                             type="button"
@@ -243,6 +265,7 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
                                 {testing ? "Testing…" : "Test Connection"}
                             </button>
                             <p role="status" className="muted">{feedback}</p>
+                            <p role="status" className="muted">{saveMessage}</p>
                         </div>
                     </div>
                 </div>
