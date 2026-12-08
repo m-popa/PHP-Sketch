@@ -13,28 +13,44 @@ function formatIsoDate(iso: string): string {
 }
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
-export function ResultTree({value}: { value: unknown }) {
-    const [open, setOpen] = useState(true);
+export function ResultTree({value, compact = false}: { value: unknown; compact?: boolean }) {
+    const [open, setOpen] = useState(!compact);
 
     if (isObj(value) && typeof value.__model === "string") {
         const attrs = (value.attributes ?? {}) as Obj;
         const rels = Object.entries((value.relations ?? {}) as Obj);
         const shortName = value.__model.split("\\").pop() ?? value.__model;
+        const title = [attrs.file_name, attrs.title, attrs.name].find(
+            (field): field is string => typeof field === "string" && field.trim() !== ""
+        );
+        const info = [shortName];
+        if (typeof attrs.mime_type === "string") info.push(attrs.mime_type);
+        if (typeof attrs.size === "number" && typeof attrs.mime_type === "string") {
+            info.push(attrs.size < 1024 ? `${attrs.size} B` : attrs.size < 1048576
+                ? `${Math.round(attrs.size / 1024)} KB` : `${(attrs.size / 1048576).toFixed(1)} MB`);
+        }
         return (
             <div className="rv-card">
-                <button className="rv-head" onClick={() => setOpen(!open)} type="button">
+                <button className="rv-head" onClick={() => setOpen(!open)} type="button" aria-expanded={open}>
                     {open ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}
-                    <b>{shortName}</b>
-                    <span className="rv-ns">{value.__model}</span>
+                    <span className="rv-record-label" title={value.__model}>
+                        <b>{title ?? shortName}</b>
+                        {title && <small>{info.join(" · ")}</small>}
+                    </span>
                     {attrs.id !== undefined && <i>#{String(attrs.id)}</i>}
                 </button>
                 {open && (
                     <div className="rv-body">
                         {Object.entries(attrs).map(([k, v]) => <Row key={k} k={k} v={v}/>)}
                         {rels.length > 0 && (
-                            <div className="rv-rels">
-                                <div className="rv-rels-title">Relations ({rels.length})</div>
-                                {rels.map(([k, v]) => <Row key={k} k={k} v={v}/>)}
+                            <div className="rv-relations">
+                                <div className="rv-rels-title">Relationships <span>{rels.length}</span></div>
+                                <div className="rv-relations-list">
+                                    {rels.map(([k, v]) => <div key={k} className="rv-relation-item">
+                                        <div className="rv-relation-name">{k}</div>
+                                        <ResultTree value={v}/>
+                                    </div>)}
+                                </div>
                             </div>
                         )}
                     </div>
@@ -48,14 +64,14 @@ export function ResultTree({value}: { value: unknown }) {
         const count = typeof value.count === "number" ? value.count : items.length;
         return (
             <div className="rv-collection">
-                <button className="rv-col-head" onClick={() => setOpen(!open)} type="button">
+                <button aria-expanded={open} className="rv-col-head" onClick={() => setOpen(!open)} type="button">
                     {open ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
-                    <span>Collection</span>
+                    <span>{items.length && items.every(it => isObj(it) && isObj(it.attributes) && typeof it.attributes.mime_type === "string" && it.attributes.mime_type.startsWith("image/")) ? "Images" : "Collection"}</span>
                     <span className="rv-badge">{count} {count === 1 ? "item" : "items"}</span>
                 </button>
                 {open && (
                     <div className="rv-col-body">
-                        {items.map((it, i) => <ResultTree key={i} value={it}/>)}
+                        {items.map((it, i) => <ResultTree key={i} value={it} compact/>)}
                     </div>
                 )}
             </div>
@@ -63,7 +79,20 @@ export function ResultTree({value}: { value: unknown }) {
     }
 
     if (Array.isArray(value) || isObj(value)) {
-        return <>{Object.entries(value).map(([k, v]) => <Row key={k} k={k} v={v}/>)}</>;
+        const entries = Object.entries(value);
+        const array = Array.isArray(value);
+        return (
+            <div className="rv-group">
+                <button className="rv-group-head" onClick={() => setOpen(!open)} type="button" aria-expanded={open}>
+                    {open ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
+                    <span className="rv-group-type">{array ? "Array" : "Object"}</span>
+                    <span className="rv-badge">{entries.length} {entries.length === 1 ? "item" : "items"}</span>
+                </button>
+                {open && (entries.length ? <div className="rv-group-body">
+                    {entries.map(([k, v]) => <Row key={k} k={k} v={v}/>)}</div>
+                    : <div className="rv-empty">{array ? "Empty array" : "Empty object"}</div>)}
+            </div>
+        );
     }
 
     if (value === null) return <span className="v-null">null</span>;
@@ -79,7 +108,7 @@ export function ResultTree({value}: { value: unknown }) {
 const Row = ({k, v}: { k: string; v: unknown }) => (
     <div className="rv-row">
         <span className="rv-key">{k}</span>
-        <span className="rv-val"><ResultTree value={v}/></span>
+        <div className="rv-val"><ResultTree value={v} compact/></div>
     </div>
 );
 

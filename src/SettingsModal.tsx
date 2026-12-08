@@ -1,5 +1,3 @@
-import {ExternalLink} from "./components/ExternalLink";
-import {REPOSITORY_URL} from "./lib/releases";
 import {version} from "../package.json";
 import {shortcutConflict} from "./lib/shortcuts";
 import {useEffect, useState} from "react";
@@ -236,7 +234,7 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                                 <img className="brand-mark" width={48} height={48} alt="" src={new URL("../src-tauri/icons/128x128.png", import.meta.url).href}/>
                                 <h3>Laravel Lab</h3>
                                 <p className="muted">Version {version} · MIT License</p>
-                                <ExternalLink href={`${REPOSITORY_URL}/issues/new?template=bug_report.yml`}>Report a bug</ExternalLink>
+                                <p className="about-desc">Created and open sourced by Mihai Popa.</p>
                                 <p className="about-desc">
                                     A local-first, open-source PHP &amp; Laravel snippet workbench built with Tauri, Rust, and React.
                                 </p>

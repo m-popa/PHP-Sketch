@@ -111,7 +111,7 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                 <span className="status-dot" style={activeTab.ssh ? {background: activeTab.ssh.color} : undefined}/>
                 {activeTab.ssh ? `SSH: ${activeTab.ssh.user}@${activeTab.ssh.host}` : activeTab.project ? "Laravel project" : "Standalone PHP"}
                 <span className="status-spacer"/>
-                <span>PHP worker</span>
+                <span>{activeTab.project || activeTab.ssh ? "Laravel worker" : "PHP worker"}</span>
             </div>
         </div>
     );
