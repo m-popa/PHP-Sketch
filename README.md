@@ -42,6 +42,19 @@ npm run tauri build
 
 The macOS bundle will be generated under `src-tauri/target/release/bundle/`.
 
+## App icons
+
+`app-icon.png` is the source artwork. Regenerate the desktop icons with:
+
+```bash
+npm run icons:generate
+```
+
+The script uses Tauri's icon generator in a temporary directory and copies only
+our five configured desktop assets into `src-tauri/icons`: three PNG sizes,
+`icon.icns` for macOS, and `icon.ico` for Windows. Mobile and Windows Store
+assets are not retained. The ICNS and ICO files contain multiple resolutions.
+
 ## Important security note
 
 Laravel Lab executes arbitrary PHP snippets in the selected local or remote environment. A snippet has the same filesystem, database, network, and process permissions as the PHP process. Use trusted code and exercise caution when connected to remote/production servers.

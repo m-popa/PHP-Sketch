@@ -3,6 +3,8 @@ import {THEME_LIST, isThemeId, type ThemeId} from "../themes";
 import {formatShortcut, type Keybindings} from "../SettingsModal";
 import type {Tab} from "../types";
 
+const appIconUrl = new URL("../../src-tauri/icons/128x128.png", import.meta.url).href;
+
 export function AppToolbar({activeTab, recentProjects, openProjectPath, chooseProject, onOpenSsh, theme, setTheme, runSnippet, keybindings, onOpenSettings}: {
     activeTab: Tab; recentProjects: string[]; openProjectPath: (path: string) => void;
     chooseProject: () => void; onOpenSsh: () => void; theme: ThemeId; setTheme: (theme: ThemeId) => void;
@@ -11,7 +13,7 @@ export function AppToolbar({activeTab, recentProjects, openProjectPath, choosePr
     return (
         <header className="topbar">
             <div className="brand">
-                <div className="brand-mark">L</div>
+                <img className="brand-mark" src={appIconUrl} alt="" width={34} height={34}/>
                 <div><strong>Laravel Lab</strong><small>Local Laravel workbench</small></div>
             </div>
             <div className="project-picker">
