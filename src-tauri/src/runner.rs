@@ -18,6 +18,7 @@ pub struct RunResponse {
 #[derive(Deserialize)]
 pub struct SshConfig {
     host: String, port: Option<u16>, user: String, app_folder: String,
+    auth_method: Option<String>, password: Option<String>,
     private_key: Option<String>, php_path: Option<String>,
 }
 fn shell_escape(s: &str) -> String { format!("'{}'", s.replace('\'', "'\\''")) }
@@ -43,22 +44,55 @@ fn parse_response(output: Vec<u8>) -> Result<RunResponse, String> {
     let success = value["success"].as_bool().ok_or("Worker exited before completing the snippet.")?;
     Ok(RunResponse { success, output: value["output"].as_str().map(str::to_owned), result: value.get("result").cloned(), error: value.get("error").cloned(), meta: value.get("meta").cloned() })
 }
-fn remote(ssh: SshConfig, code: &str, token: Arc<AtomicBool>) -> Result<RunResponse, String> {
+fn ssh_command(ssh: &SshConfig) -> Result<Command, String> {
     if ssh.host.trim().is_empty() || ssh.user.trim().is_empty() || ssh.app_folder.trim().is_empty() {
         return Err("SSH host, username, and project folder are required.".into());
     }
     let mut cmd = Command::new("ssh");
-    cmd.args(["-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2", "-p", &ssh.port.unwrap_or(22).to_string()]);
-    if let Some(key) = ssh.private_key.filter(|s| !s.trim().is_empty()) {
+    cmd.args(["-T", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2", "-p", &ssh.port.unwrap_or(22).to_string()]);
+    if ssh.auth_method.as_deref() == Some("password") {
+        let password = ssh.password.as_deref().filter(|s| !s.is_empty())
+            .ok_or("Open SSH Connections and enter your password for this session.")?;
+        cmd.args(["-o", "BatchMode=no", "-o", "PreferredAuthentications=password",
+                  "-o", "PasswordAuthentication=yes", "-o", "NumberOfPasswordPrompts=1",
+                  "-o", "ControlPath=none"]);
+        cmd.env("SSH_ASKPASS", std::env::current_exe().map_err(|e| e.to_string())?)
+            .env("SSH_ASKPASS_REQUIRE", "force")
+            .env("DISPLAY", "laravel-lab")
+            .env("LARAVEL_LAB_ASKPASS", password);
+    } else {
+        cmd.args(["-o", "BatchMode=yes"]);
+    }
+    if let Some(key) = ssh.private_key.as_deref().filter(|_| ssh.auth_method.as_deref() != Some("password")).filter(|s| !s.trim().is_empty()) {
         let key = if let Some(rest) = key.strip_prefix("~/") { PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(rest) } else { PathBuf::from(key) };
         cmd.arg("-i").arg(key);
     }
+    cmd.arg("--").arg(format!("{}@{}", ssh.user.trim(), ssh.host.trim()));
+    Ok(cmd)
+}
+
+#[tauri::command]
+pub async fn test_ssh_connection(ssh: SshConfig) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = ssh_command(&ssh)?;
+        let php = ssh.php_path.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("php");
+        cmd.arg(format!("cd {} && {} -r {}", shell_escape(&ssh.app_folder), shell_escape(php),
+            shell_escape("echo PHP_EOL, 'laravel-lab-php:', PHP_VERSION, PHP_EOL;")));
+        let output = execution::execute(cmd, vec![], Arc::new(AtomicBool::new(false)), execution::TIMEOUT)?;
+        String::from_utf8_lossy(&output).lines().last()
+            .and_then(|line| line.strip_prefix("laravel-lab-php:"))
+            .map(str::to_owned).ok_or_else(|| "No PHP version received from the server.".to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
+fn remote(ssh: SshConfig, code: &str, token: Arc<AtomicBool>) -> Result<RunResponse, String> {
+    let mut cmd = ssh_command(&ssh)?;
     let php = ssh.php_path.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("php");
     // The remote watchdog remains effective even if the SSH client disconnects.
     let remote_cmd = format!(
         "cd {} && {{ {} -d display_errors=stderr -d memory_limit=256M -d max_execution_time=30 -r {} -- {} <&0 & worker=$!; (sleep 30; kill -KILL \"$worker\" 2>/dev/null) </dev/null >/dev/null 2>&1 & guard=$!; trap 'kill \"$worker\" \"$guard\" 2>/dev/null' HUP INT TERM; wait \"$worker\"; result=$?; kill \"$guard\" 2>/dev/null; wait \"$guard\" 2>/dev/null; exit \"$result\"; }}",
         shell_escape(&ssh.app_folder), shell_escape(php), shell_escape(BOOTSTRAP), shell_escape(&ssh.app_folder));
-    cmd.arg("--").arg(format!("{}@{}", ssh.user.trim(), ssh.host.trim())).arg(remote_cmd);
+    cmd.arg(remote_cmd);
     parse_response(execution::execute(cmd, payload(LARAVEL_WORKER, code), token, execution::TIMEOUT)?)
 }
 fn local(project: Option<String>, selected_php: Option<String>, code: &str, token: Arc<AtomicBool>) -> Result<RunResponse, String> {

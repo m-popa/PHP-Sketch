@@ -3,7 +3,7 @@ mod runner;
 mod execution;
 mod menus;
 use php::{detect_php_binaries, resolve_php_runtime};
-use runner::run_snippet;
+use runner::{run_snippet, test_ssh_connection};
 use execution::{prepare_run, cancel_run, finish_run, Runs};
 use menus::{select_theme, sync_shortcuts, ThemeItems};
 use tauri::{Emitter, Manager};
@@ -38,7 +38,7 @@ pub fn run() {
                 let _ = app.emit("menu-action", action);
             }
         })
-        .invoke_handler(tauri::generate_handler![run_snippet, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
+        .invoke_handler(tauri::generate_handler![run_snippet, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
         .build(tauri::generate_context!())
         .expect("error while building Laravel Lab")
         .run(|app, event| {

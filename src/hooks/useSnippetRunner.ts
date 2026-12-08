@@ -1,4 +1,5 @@
 import {useEffect, useRef} from "react";
+import {sshPassword} from "../SshModal";
 import {invoke} from "@tauri-apps/api/core";
 import type {Tab, RunResult} from "../types";
 type Pending = {id: string; cancelled: boolean; prepared: boolean};
@@ -34,6 +35,7 @@ export function useSnippetRunner(tabs: Tab[], activeTab: Tab, phpPath: string, r
             const response = await invoke<RunResult>("run_snippet", {
                 runId: record.id, projectPath: tab.project || null, phpPath: phpPath || null,
                 ssh: tab.ssh ? {host: tab.ssh.host, port: tab.ssh.port, user: tab.ssh.user,
+                    auth_method: tab.ssh.authMethod ?? "key", password: tab.ssh.authMethod === "password" ? sshPassword(tab.ssh) : undefined,
                     app_folder: tab.ssh.appFolder, private_key: tab.ssh.privateKey || null, php_path: tab.ssh.phpPath || null} : null,
                 code: cursor ? `@laravel-lab-page ${cursor}` : tab.code,
             });

@@ -364,19 +364,6 @@ pre {
     flex: 1;
 }
 
-.warning {
-    min-height: 30px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-    color: var(--warning-text);
-    background: var(--warning-bg);
-    border-top: 1px solid var(--warning-border);
-    font-size: 10px;
-}
-
 /* Slim scrollbars */
 .output-content {
     scrollbar-width: thin;

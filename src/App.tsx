@@ -2,7 +2,6 @@ import {PhpSelector} from "./components/PhpSelector";
 import {usePhpRuntime} from "./hooks/usePhpRuntime";
 import {useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
-import {ShieldAlert} from "lucide-react";
 import {SshModal} from "./SshModal";
 import {SettingsModal, type ShortcutAction} from "./SettingsModal";
 import {AppToolbar} from "./components/AppToolbar";
@@ -71,10 +70,6 @@ export default function App() {
                     onCodeChange={code => updateTab(activeTab.id, {code})}/>
                 <OutputPane loadMore={loadMore} activeTab={activeTab}/>
             </section>
-            <footer className="warning">
-                <ShieldAlert size={14}/> Snippets execute with the permissions of your PHP process. Use trusted code
-                and local development projects only.
-            </footer>
 
             {sshOpen && (
                 <SshModal
