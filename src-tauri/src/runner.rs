@@ -5,7 +5,7 @@ use std::{path::PathBuf, process::Command, sync::{atomic::AtomicBool, Arc}};
 const LARAVEL_WORKER: &str = include_str!("../../worker/laravel-worker.php");
 const PHP_WORKER: &str = include_str!("../../worker/php-worker.php");
 // Read exactly the framed source length; fread may return a partial chunk over SSH.
-const BOOTSTRAP: &str = "$len=(int)fgets(STDIN);$w='';while(strlen($w)<$len){$part=fread(STDIN,$len-strlen($w));if($part===false||$part===''){exit(1);}$w.=$part;}eval('?>'.$w);";
+const BOOTSTRAP: &str = "$len=(int)fgets(STDIN);$w='';while(strlen($w)<$len){$part=fread(STDIN,$len-strlen($w));if($part===false||$part===''){exit(1);}$w.=$part;}eval($w);";
 
 #[derive(Debug, Serialize)]
 pub struct RunResponse {
@@ -22,6 +22,9 @@ pub struct SshConfig {
 }
 fn shell_escape(s: &str) -> String { format!("'{}'", s.replace('\'', "'\\''")) }
 fn payload(worker: &str, code: &str) -> Vec<u8> {
+    // eval starts in PHP mode. A closing and reopening tag before declare(strict_types)
+    // can make PHP reject the worker before it emits a response.
+    let worker = worker.strip_prefix("<?php").expect("embedded worker starts with a PHP tag");
     format!("{}\n{}{}\n", worker.len(), worker, serde_json::json!({"code":code})).into_bytes()
 }
 fn parse_response(output: Vec<u8>) -> Result<RunResponse, String> {
@@ -44,7 +47,7 @@ fn remote(ssh: SshConfig, code: &str, token: Arc<AtomicBool>) -> Result<RunRespo
     let php = ssh.php_path.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("php");
     // The remote watchdog remains effective even if the SSH client disconnects.
     let remote_cmd = format!(
-        "cd {} && {{ {} -d memory_limit=256M -d max_execution_time=30 -r {} -- {} <&0 & worker=$!; (sleep 30; kill -KILL \"$worker\" 2>/dev/null) </dev/null >/dev/null 2>&1 & guard=$!; trap 'kill \"$worker\" \"$guard\" 2>/dev/null' HUP INT TERM; wait \"$worker\"; result=$?; kill \"$guard\" 2>/dev/null; wait \"$guard\" 2>/dev/null; exit \"$result\"; }}",
+        "cd {} && {{ {} -d display_errors=stderr -d memory_limit=256M -d max_execution_time=30 -r {} -- {} <&0 & worker=$!; (sleep 30; kill -KILL \"$worker\" 2>/dev/null) </dev/null >/dev/null 2>&1 & guard=$!; trap 'kill \"$worker\" \"$guard\" 2>/dev/null' HUP INT TERM; wait \"$worker\"; result=$?; kill \"$guard\" 2>/dev/null; wait \"$guard\" 2>/dev/null; exit \"$result\"; }}",
         shell_escape(&ssh.app_folder), shell_escape(php), shell_escape(BOOTSTRAP), shell_escape(&ssh.app_folder));
     cmd.arg("--").arg(format!("{}@{}", ssh.user.trim(), ssh.host.trim())).arg(remote_cmd);
     parse_response(execution::execute(cmd, payload(LARAVEL_WORKER, code), token, execution::TIMEOUT)?)
@@ -59,7 +62,7 @@ fn local(project: Option<String>, selected_php: Option<String>, code: &str, toke
     }).transpose()?;
     let runtime = php::resolve(project.as_deref(), selected_php.as_deref())?;
     let mut cmd = Command::new(&runtime.path);
-    cmd.args(["-d", "memory_limit=256M", "-d", "max_execution_time=30", "-r", BOOTSTRAP, "--"]);
+    cmd.args(["-d", "display_errors=stderr", "-d", "memory_limit=256M", "-d", "max_execution_time=30", "-r", BOOTSTRAP, "--"]);
     if let Some(project) = &project { cmd.arg(project).current_dir(project); }
     let worker = if project.is_some() { LARAVEL_WORKER } else { PHP_WORKER };
     let mut response = parse_response(execution::execute(cmd, payload(worker, code), token, execution::TIMEOUT)?)?;
