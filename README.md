@@ -27,11 +27,11 @@ npm install
 npm run tauri dev
 ```
 
-Write a snippet and press **Run** (`⌘R` or `⌘Enter`). Return a value (or leave the final expression) to inspect it:
+Write a snippet and press **Run** (`⌘R` or `⌘Enter`). Use an explicit return in either mode. Laravel projects with PsySH can also display the final expression.
 
 ```php
 $user = User::first();
-$user;
+return $user;
 ```
 
 ## Build

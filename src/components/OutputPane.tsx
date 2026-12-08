@@ -3,7 +3,7 @@ import {Check, ChevronDown, ChevronRight, Copy, Database, Play, Terminal} from "
 import {ResultTree} from "./ResultTree";
 import type {Tab} from "../types";
 
-export function OutputPane({activeTab}: {activeTab: Tab}) {
+export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () => void}) {
     const [copied, setCopied] = useState(false);
     const [copyError, setCopyError] = useState("");
     const [queriesOpen, setQueriesOpen] = useState(true);
@@ -36,7 +36,7 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
             <div className="pane-heading">
                 <span><Terminal size={15}/> Output</span>
                 <span className="muted">
-                    {activeTab.result?.meta?.time_ms !== undefined && `${activeTab.result.meta.time_ms} ms · `}
+                    {activeTab.result?.meta?.elapsed_ms !== undefined && `${activeTab.result.meta.elapsed_ms} ms · `}
                     {activeTab.result?.success ? "Success" : activeTab.result ? "Error" : "Ready"}
                 </span>
             </div>
@@ -48,6 +48,7 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                         <p>Write any PHP snippet and press Run, or open a Laravel project.</p>
                     </div>
                 )}
+                {activeTab.result?.meta?.result_partial && <p role="status">Partial result. Some items or values were truncated.</p>}
                 {copyError && <div role="alert" className="error-block">{copyError}</div>}
                 {activeTab.result?.meta?.output_truncated && <div role="status" className="error-block">Output truncated at 1 MiB.</div>}
                 {activeTab.error && <div className="error-block">{activeTab.error}</div>}
@@ -65,7 +66,7 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                                 onClick={copyResult}
                             >
                                 {copied ? <Check size={12}/> : <Copy size={12}/>}
-                                {copied ? "Copied" : "Copy JSON"}
+                                {copied ? "Copied" : activeTab.result.meta?.result_partial ? "Copy partial JSON" : "Copy JSON"}
                             </button>
                         )}
                     </div>
@@ -73,6 +74,9 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                         ? <ResultTree value={activeTab.result.result}/>
                         : <pre className="error-block">{JSON.stringify(activeTab.result.error, null, 2)}</pre>}
                 </>}
+                {activeTab.result?.meta?.page_cursor && <button className="secondary" disabled={activeTab.busy} onClick={loadMore}>
+                    {activeTab.busy ? "Loading…" : "Load 50 more"}
+                </button>}
                 {activeTab.result?.meta?.queries && activeTab.result.meta.queries.length > 0 && (
                     <div className="queries-section">
                         <button
@@ -82,9 +86,9 @@ export function OutputPane({activeTab}: {activeTab: Tab}) {
                         >
                             {queriesOpen ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
                             <Database size={12}/>
-                            <span>QUERIES ({activeTab.result.meta.queries.length})</span>
+                            <span>QUERIES ({activeTab.result.meta.queries.length}{(activeTab.result.meta.query_count ?? 0) > activeTab.result.meta.queries.length && ` of ${activeTab.result.meta.query_count}`})</span>
                             <span className="queries-total">
-                                {activeTab.result.meta.queries.reduce((sum, q) => sum + q.time_ms, 0).toFixed(2)} ms total
+                                {activeTab.result.meta.queries.reduce((sum, q) => sum + q.time_ms, 0).toFixed(2)} ms shown
                             </span>
                         </button>
                         {queriesOpen && (

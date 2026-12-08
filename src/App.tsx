@@ -25,7 +25,7 @@ export default function App() {
     const [settingsOpen, setSettingsOpen] = useState(false);
     const {updateOpen, setUpdateOpen, updateStatus, checkForUpdates} = useReleaseCheck();
     const php = usePhpRuntime(activeTab);
-    const {runSnippet, stopSnippet} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
+    const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
     const openProjectPath = (path: string) => {
         updateTab(activeTab.id, {project: path, phpPath: null, ssh: null, result: null, error: ""});
         if (path) setRecentProjects((prev) => [path, ...prev.filter((p) => p !== path)].slice(0, 10));
@@ -69,7 +69,7 @@ export default function App() {
                             onRefresh={() => { php.refresh(); refreshPhpBinaries(); }}/>}
 
                     onCodeChange={code => updateTab(activeTab.id, {code})}/>
-                <OutputPane activeTab={activeTab}/>
+                <OutputPane loadMore={loadMore} activeTab={activeTab}/>
             </section>
             <footer className="warning">
                 <ShieldAlert size={14}/> Snippets execute with the permissions of your PHP process. Use trusted code

@@ -111,6 +111,13 @@ pub fn execute(mut cmd: Command, input: Vec<u8>, cancelled: Arc<AtomicBool>, tim
     if let Some(error) = failure { return Err(error); }
     if overflow.load(Ordering::SeqCst) { return Err("Worker output exceeded the 4 MiB limit.".into()); }
     if !status?.success() {
+        if let Some(message) = String::from_utf8_lossy(&out).lines().last()
+            .and_then(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            .filter(|value| value["ready"] == false)
+            .and_then(|value| value["error"]["message"].as_str().map(str::to_owned))
+        {
+            return Err(format!("Laravel startup failed: {message}"));
+        }
         let detail = String::from_utf8_lossy(&err);
         return Err(if detail.trim().is_empty() { "Worker exited without a result.".into() } else { detail.chars().take(4000).collect() });
     }

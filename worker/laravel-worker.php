@@ -93,19 +93,74 @@ try {
     // Query logging is optional for Laravel applications with a custom event setup.
 }
 
+// Keep only portable predicates. Each page boots the project and applies its model scopes.
+function browseModels(Illuminate\Database\Eloquent\Builder $builder, mixed $after = null): array
+{
+    $model = $builder->getModel();
+    $base = $builder->getQuery();
+    $filters = [];
+    foreach ($base->wheres as $where) {
+        if ($where['type'] !== 'Basic' || $where['boolean'] !== 'and' ||
+            !is_string($where['column']) || !is_scalar($where['value'])) {
+            throw new RuntimeException('Browsing supports simple AND comparisons. Use get() for this query.');
+        }
+        $filters[] = [$where['column'], $where['operator'], $where['value']];
+    }
+    $fresh = $model->newQuery();
+    foreach ($filters as $filter) {
+        $fresh->where(...$filter);
+    }
+    if ($fresh->toSql() !== $builder->toSql() || $fresh->getBindings() !== $builder->getBindings()
+        || array_keys($fresh->getEagerLoads()) !== array_keys($builder->getEagerLoads())
+        || $builder->removedScopes() || $base->orders || $base->limit !== null || $base->offset !== null) {
+        throw new RuntimeException('Browsing requires a simple model query ordered by primary key. Use get() for this query.');
+    }
+    $key = $model->getQualifiedKeyName();
+    if ($after !== null) {
+        $fresh->where($key, '>', $after);
+    }
+    $rows = $fresh->reorder($key)->limit(51)->get();
+    $items = $rows->take(50)->values();
+    $cursor = $rows->count() > 50 ? base64_encode(json_encode([
+        $model::class, $model->getConnectionName(), $model->getTable(), $filters, $items->last()->getKey(),
+    ], JSON_THROW_ON_ERROR)) : null;
+    return [$items, $cursor];
+}
+
+function nextModelPage(string $cursor): array
+{
+    [$class, $connection, $table, $filters, $after] = json_decode(base64_decode($cursor, true), true, flags: JSON_THROW_ON_ERROR);
+    $builder = (new $class())->setConnection($connection)->setTable($table)->newQuery();
+    foreach ($filters as $filter) {
+        $builder->where(...$filter);
+    }
+    return browseModels($builder, $after);
+}
+
 $scope = ['app' => $app];
-serveWorker(static function (string $code) use (&$scope, &$queries, &$queriesOmitted): mixed {
+$cursor = null;
+serveWorker(static function (string $code) use (&$scope, &$queries, &$queriesOmitted, &$cursor): mixed {
     $queries = [];
     $queriesOmitted = 0;
+    $cursor = null;
+    if (str_starts_with($code, "@laravel-lab-page ")) {
+        [$items, $cursor] = nextModelPage(substr($code, strlen("@laravel-lab-page ")));
+        return $items;
+    }
     try {
         $prepared = (new CodeCleaner())->clean([$code]) ?: $code;
     } catch (Throwable) {
         $prepared = $code;
     }
     $result = runInScope($prepared, $scope);
+    if ($result instanceof Illuminate\Database\Eloquent\Builder) {
+        [$items, $cursor] = browseModels($result);
+        return $items;
+    }
     return $result instanceof \Psy\CodeCleaner\NoReturnValue ? null : $result;
-}, static function () use (&$queries, &$queriesOmitted): array {
+}, static function () use (&$queries, &$queriesOmitted, &$cursor): array {
     return [
+        'page_cursor' => $cursor,
         'query_count' => count($queries) + $queriesOmitted,
         'queries' => $queries,
         'queries_omitted' => $queriesOmitted,

@@ -67,8 +67,10 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
                 <button aria-expanded={open} className="rv-col-head" onClick={() => setOpen(!open)} type="button">
                     {open ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}
                     <span>{items.length && items.every(it => isObj(it) && isObj(it.attributes) && typeof it.attributes.mime_type === "string" && it.attributes.mime_type.startsWith("image/")) ? "Images" : "Collection"}</span>
-                    <span className="rv-badge">{count} {count === 1 ? "item" : "items"}</span>
+                    <span className="rv-badge">{items.length < count && `${items.length} of `}{count} {count === 1 ? "item" : "items"}</span>
                 </button>
+                {count > items.length && isObj(items[0]) && typeof items[0].__model === "string" &&
+                    <small>To browse more, return {items[0].__model.split("\\").pop()}::query() in the editor.</small>}
                 {open && (
                     <div className="rv-col-body">
                         {items.map((it, i) => <ResultTree key={i} value={it} compact/>)}

@@ -8,6 +8,9 @@ export type QueryLog = {
 
 export type RunMeta = {
     time_ms?: number;
+    page_cursor?: string | null;
+    elapsed_ms?: number;
+    result_partial?: boolean;
     query_count?: number;
     output_truncated?: boolean;
     php_version?: string;

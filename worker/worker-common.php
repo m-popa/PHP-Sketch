@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-function normalize(mixed $v, int $depth = 0): mixed
+function normalize(mixed $v, int $depth = 0, bool &$partial = false): mixed
 {
     if ($depth > 8) {
+        $partial = true;
         return '[Maximum depth reached]';
     }
     
     if (is_string($v) && strlen($v) > 1024 * 1024) {
+        $partial = true;
         return substr($v, 0, 1024 * 1024).'[truncated]';
     }
 
@@ -21,28 +23,30 @@ function normalize(mixed $v, int $depth = 0): mixed
     }
     
     if ($v instanceof Illuminate\Database\Eloquent\Model) {
-        $data = ['__model' => $v::class, 'attributes' => normalize($v->attributesToArray(), $depth + 1)];
+        $data = ['__model' => $v::class, 'attributes' => normalize($v->attributesToArray(), $depth + 1, $partial)];
         
         $relations = $v->getRelations();
         if ($relations !== []) {
-            $data['relations'] = normalize($relations, $depth + 1);
+            $data['relations'] = normalize($relations, $depth + 1, $partial);
         }
         
         return $data;
     }
     
     if ($v instanceof Illuminate\Support\Collection) {
+        $partial = $partial || $v->count() > 100;
         return [
             '__collection' => $v::class,
             'count' => $v->count(),
-            'items' => normalize($v->take(100)->all(), $depth + 1),
+            'items' => normalize($v->take(100)->all(), $depth + 1, $partial),
         ];
     }
     
     if (is_array($v)) {
+        $partial = $partial || count($v) > 100;
         $items = [];
         foreach ($v as $key => $item) {
-            $items[$key] = normalize($item, $depth + 1);
+            $items[$key] = normalize($item, $depth + 1, $partial);
             if (count($items) === 100) {
                 break;
             }
@@ -57,7 +61,7 @@ function normalize(mixed $v, int $depth = 0): mixed
     if ($v instanceof JsonSerializable || $v instanceof Illuminate\Contracts\Support\Arrayable) {
         try {
             $data = $v instanceof JsonSerializable ? $v->jsonSerialize() : $v->toArray();
-            return normalize($data, $depth + 1);
+            return normalize($data, $depth + 1, $partial);
         } catch (Throwable $e) {
             return ['class' => get_debug_type($v), 'error' => 'Could not serialize value: '.$e->getMessage()];
         }
@@ -77,8 +81,37 @@ function normalize(mixed $v, int $depth = 0): mixed
 function prepare(string $code): string
 {
     $code = preg_replace(['/^\xEF\xBB\xBF/', '/^\s*<\?(?:php)?\s*/i', '/\s*\?>\s*$/'], '', $code) ?? $code;
-    return preg_replace('/(?<![\w$>:\\\\])dd\(/', '__dd(', $code) ?? $code;
+    if (stripos($code, 'dd') === false) {
+        return $code;
+    }
 
+    $tokens = PhpToken::tokenize('<?php '.$code);
+    $prepared = '';
+    $previous = null;
+    $beforePrevious = null;
+    foreach ($tokens as $index => $token) {
+        if ($index === 0) {
+            continue;
+        }
+        $text = $token->text;
+        if ($token->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && strtolower(ltrim($text, '\\')) === 'dd'
+            && !$previous?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NEW, T_ATTRIBUTE])
+            && !($previous?->text === '&' && $beforePrevious?->id === T_FUNCTION)) {
+            $next = $index + 1;
+            while (isset($tokens[$next]) && $tokens[$next]->isIgnorable()) {
+                ++$next;
+            }
+            if (($tokens[$next]->text ?? '') === '(') {
+                $text = '\\__dd';
+            }
+        }
+        $prepared .= $text;
+        if (!$token->isIgnorable()) {
+            $beforePrevious = $previous;
+            $previous = $token;
+        }
+    }
+    return $prepared;
 }
 
 function send(mixed $stream, array $data): void
@@ -137,8 +170,9 @@ function serveWorker(callable $execute, ?callable $metadata = null): void
             return '';
         }, 8192);
 
+        $partial = false;
         try {
-            $response = ['success' => true, 'result' => normalize($execute(prepare($code)))];
+            $response = ['success' => true, 'result' => normalize($execute(prepare($code)), 0, $partial)];
         } catch (DdHalt) {
             $response = ['success' => true, 'result' => null];
         } catch (Throwable $e) {
@@ -159,6 +193,7 @@ function serveWorker(callable $execute, ?callable $metadata = null): void
 
         $response['output'] = $captured;
         $response['meta'] = [
+            'result_partial' => $partial,
             'output_truncated' => $outputTruncated,
             'time_ms' => round((microtime(true) - $start) * 1000, 1),
         ];
