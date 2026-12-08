@@ -1,0 +1,33 @@
+import type {SshConnection} from "./SshModal";
+
+export type QueryLog = {
+    sql: string;
+    bindings?: unknown[];
+    time_ms: number;
+};
+
+export type RunMeta = {
+    time_ms?: number;
+    query_count?: number;
+    queries?: QueryLog[];
+};
+
+export type RunResult = {
+    success: boolean;
+    output?: string;
+    result?: unknown;
+    error?: { class?: string; message?: string; file?: string; line?: number } | string;
+    meta?: RunMeta;
+};
+
+export type Tab = {
+    id: string;
+    project: string;
+    phpPath: string;
+    ssh: SshConnection | null;
+    code: string;
+    result: RunResult | null;
+    busy: boolean;
+    error: string;
+};
+
