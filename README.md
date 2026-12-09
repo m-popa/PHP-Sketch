@@ -1,85 +1,53 @@
 # Laravel Lab
 
-A local-first, open-source PHP & Laravel snippet workbench for macOS, built with Tauri, Rust, and React.
+A local-first PHP and Laravel scratchpad for macOS. Run snippets against your app, inspect the results, and save useful code for later. Built with Tauri, Rust, React, and Monaco.
 
-## Features
+## Get started
 
-- **Laravel & Standalone PHP**: Run snippets against any local Laravel project (`artisan`, `vendor/autoload.php`, `bootstrap/app.php`) or run standalone PHP without selecting a project. No `<?php` tag required.
-- **Multi-Tab Workspace**: Open multiple tabs (`⌘T`), close tabs (`⌘W`), and switch with `⌘1`–`⌘9`, each with its own project/SSH target, PHP binary, editor history, and output.
-- **SSH Remote Execution**: Connect to remote servers via OpenSSH (`Action → Connect via SSH` or the topbar **SSH** button) with saved connection profiles, private key selection, and color-coded `SSH` / `LOCAL` badges.
-- **PHP Binary Selector**: Uses `php` on `PATH` by default and auto-detects Homebrew and Laravel Herd PHP binaries.
-- **Eloquent & Query Inspector**: Collapsible model/collection cards with preserved column order, formatted timestamps, **Copy JSON**, and a **Queries** panel showing SQL, bindings, and execution time (`ms`).
-- **Themes**: Full UI + Monaco Editor themes (`GitHub Dark`, `GitHub Light`, `Dracula`, `One Dark`, `Monokai`) synced with the native `Theme` menu.
-- **Customizable Shortcuts & Settings**: Open Settings (`⌘,` or `Laravel Lab → Settings...`) to customize keyboard shortcuts.
+Download a macOS build from [GitHub Releases](https://github.com/m-popa/laravel-lab/releases), or build from source using the instructions below.
 
-## Requirements
+1. Choose a Laravel project with Composer dependencies installed, or leave the project unset to run standalone PHP.
+2. Write PHP without the opening `<?php` tag. Use an explicit `return` to display a result. Laravel projects with PsySH can also display the final expression.
+3. Click **Run** or press **⌘R**. For example, in a Laravel project with an `App\Models\User` model:
 
-- macOS with Xcode Command Line Tools
-- Node.js 20+
-- Rust stable
-- PHP CLI available as `php` on `PATH` (or via Homebrew / Herd)
-- OpenSSH (`ssh`) for remote connections
+```php
+return \App\Models\User::first();
+```
 
-## Run
+## Workspace
+
+| Feature | What you can do |
+| --- | --- |
+| Results | Browse collapsible Eloquent models, relationships, and collections. Hidden attributes carry a **Hidden** badge. Load more items for paginated results, copy JSON, or inspect SQL, bindings, and timings in **Queries**. |
+| Saved snippets | Open **Snippets** to preview and name the current editor contents before saving. Search by name or code, preview saved snippets, rename or delete them, and load them back into the editor. Snippets are stored locally. |
+| Tabs | Keep separate projects, SSH targets, PHP runtimes, code, and output. Use **⌘T** to open a tab, **⌘W** to close it, and **⌘1–⌘9** to switch tabs. |
+| Appearance | Choose Laravel Lab Dark, GitHub Dark, GitHub Light, Dracula, One Dark, or Monokai from the toolbar or native **Theme** menu. Themes apply to both the app and editor. |
+| Settings and updates | Customize shortcuts in **Settings** (**⌘,**). Use **Laravel Lab → Check for Updates…** to compare your installed version with GitHub Releases. |
+
+## PHP and SSH
+
+- **Local PHP:** Click the PHP version above the editor to change the runtime for the active tab. Set a standalone default in **Settings**, or use **Remember for project** to save a project preference. Saving **Automatic** clears the project’s pinned runtime.
+- **Automatic selection:** Laravel Lab checks `.php-version`, Flock, and Herd before falling back to PHP on `PATH` or a discovered installation such as Homebrew. An unavailable pinned runtime produces an error. Custom executables and wrappers are supported.
+- **Remote PHP:** Open **SSH** to save a connection profile, choose **SSH key** (the default) or **Password**, and use **Test Connection** before connecting. Each profile has its own remote PHP path and optional color. Passwords are kept in memory for the session.
+
+Snippets run with the PHP process’s permissions in the selected environment. Use trusted code and take care when connecting to production.
+
+## Build from source
+
+You’ll need macOS, Xcode Command Line Tools, Node.js 20+, and stable Rust. Running snippets also requires a PHP CLI, and remote execution requires OpenSSH.
 
 ```bash
 npm install
 npm run tauri dev
 ```
 
-Write a snippet and press **Run** (`⌘R` or `⌘Enter`). Use an explicit return in either mode. Laravel projects with PsySH can also display the final expression.
-
-```php
-$user = User::first();
-return $user;
-```
-
-## Build
-
-```bash
-npm run tauri build
-```
-
-The macOS bundle will be generated under `src-tauri/target/release/bundle/`.
-
-## PHP selection
-
-Click the PHP version in the editor heading to choose a runtime for the active tab.
-New tabs inherit the standalone default from Settings. Opening another project resets
-the tab override and uses that project's saved preference, or Automatic if none exists.
-“Remember for project” saves the current selection for tabs using that project preference.
-Selecting Automatic and remembering it removes the effect of a previously pinned binary.
-SSH connections continue to use their separate remote PHP setting.
-
-Automatic resolution checks `.php-version` first (for example `8.4` or `8.4.28`),
-then Flock project registration, then Herd's `which-php` command. Otherwise it uses
-PHP from PATH or a discovered installation. Discovery includes Flock, Herd,
-Homebrew under both `/opt/homebrew` and `/usr/local`, and Herd's Windows bin directory.
-Other managers can be used through a PHP wrapper on PATH or a custom executable.
-Composer constraints are not treated as exact runtime pins.
-
-The selector shows the resolved version, source, and executable path. Refresh rescans
-installed binaries; Run resolves again before executing. A missing explicitly selected
-binary or `.php-version` requirement produces an error rather than a silent fallback.
-The old global PHP setting is migrated to the standalone default only.
-
-## App icons
-
-`app-icon.png` is the source artwork. Regenerate the desktop icons with:
-
-```bash
-npm run icons:generate
-```
-
-The script uses Tauri's icon generator in a temporary directory and copies only
-our five configured desktop assets into `src-tauri/icons`: three PNG sizes,
-`icon.icns` for macOS, and `icon.ico` for Windows. Mobile and Windows Store
-assets are not retained. The ICNS and ICO files contain multiple resolutions.
-
-## Important security note
-
-Laravel Lab executes arbitrary PHP snippets in the selected local or remote environment. A snippet has the same filesystem, database, network, and process permissions as the PHP process. Use trusted code and exercise caution when connected to remote/production servers.
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the project’s test suite |
+| `npm run build` | Build the frontend |
+| `npm run tauri build` | Build the desktop bundle in `src-tauri/target/release/bundle/` |
+| `npm run icons:generate` | Regenerate desktop icons from `app-icon.png` |
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Created and open sourced by **Mihai Popa** under the [MIT License](LICENSE).
