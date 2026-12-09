@@ -15,6 +15,7 @@ import {useSnippetRunner} from "./hooks/useSnippetRunner";
 import {useAppShortcuts} from "./hooks/useAppShortcuts";
 import {useNativeMenu} from "./hooks/useNativeMenu";
 import {useReleaseCheck} from "./hooks/useReleaseCheck";
+import {SnippetLibraryModal} from "./components/SnippetLibraryModal";
 
 export default function App() {
     const {tabs, activeTab, setActiveTabId, updateTab, addTab, closeTab, reopenTab, canReopen, sessionError} = useTabs();
@@ -22,6 +23,7 @@ export default function App() {
         sshConnections, setSshConnections, theme, setTheme} = useAppPreferences();
     const [sshOpen, setSshOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [snippetsOpen, setSnippetsOpen] = useState(false);
     const {updateOpen, setUpdateOpen, updateStatus, checkForUpdates} = useReleaseCheck();
     const php = usePhpRuntime(activeTab);
     const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
@@ -42,7 +44,7 @@ export default function App() {
         openProject: chooseProject, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
         openSsh: () => setSshOpen(true), openSettings: () => setSettingsOpen(true),
     };
-    const modalOpen = settingsOpen || sshOpen || updateOpen;
+    const modalOpen = settingsOpen || sshOpen || updateOpen || snippetsOpen;
     const nativeMenu = useNativeMenu({setTheme, checkUpdates: checkForUpdates, actions, keybindings, blocked: modalOpen});
     useAppShortcuts({keybindings, modalOpen, nativeActive: nativeMenu.active,
         tabIds: tabs.map(tab => tab.id), selectTab: setActiveTabId, actions});
@@ -52,6 +54,7 @@ export default function App() {
             <AppToolbar activeTab={activeTab} recentProjects={recentProjects} openProjectPath={openProjectPath}
                 onRemoveRecent={path => setRecentProjects(previous => previous.filter(project => project !== path))}
                 chooseProject={chooseProject} onOpenSsh={() => setSshOpen(true)} theme={theme} setTheme={setTheme}
+                onOpenSnippets={() => setSnippetsOpen(true)}
                 runSnippet={runSnippet} stopSnippet={stopSnippet} keybindings={keybindings} onOpenSettings={() => setSettingsOpen(true)}/>
             <TabBar tabs={tabs} activeTab={activeTab} setActiveTabId={setActiveTabId} closeTab={closeTab}
                 addTab={addTab} reopenTab={reopenTab} canReopen={canReopen} newTabShortcut={keybindings.newTab}/>
@@ -94,6 +97,8 @@ export default function App() {
             )}
 
             {updateOpen && <UpdateModal updateStatus={updateStatus} onClose={() => setUpdateOpen(false)}/>}
+            {snippetsOpen && <SnippetLibraryModal currentCode={activeTab.code}
+                onInsert={code => updateTab(activeTab.id, {code})} onClose={() => setSnippetsOpen(false)}/>}
         </main>
     );
 }

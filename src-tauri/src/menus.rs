@@ -2,7 +2,14 @@ use std::collections::HashMap;
 use tauri::{menu::{Menu, MenuItem, Submenu, PredefinedMenuItem, CheckMenuItem, IsMenuItem}, Manager, State, Wry};
 pub struct ThemeItems(pub Vec<CheckMenuItem<Wry>>);
 pub struct ActionItems(Vec<(String, MenuItem<Wry>)>);
-const THEMES: [(&str, &str); 5] = [("github-dark","GitHub Dark"),("github-light","GitHub Light"),("dracula","Dracula"),("one-dark","One Dark"),("monokai","Monokai")];
+const THEMES: [(&str, &str); 6] = [
+    ("laravel-lab-dark", "Laravel Lab Dark"),
+    ("github-dark", "GitHub Dark"),
+    ("github-light", "GitHub Light"),
+    ("dracula", "Dracula"),
+    ("one-dark", "One Dark"),
+    ("monokai", "Monokai"),
+];
 pub fn check(items: &[CheckMenuItem<Wry>], id: &str) {
     for item in items { let _ = item.set_checked(item.id().0 == format!("theme:{id}")); }
 }
