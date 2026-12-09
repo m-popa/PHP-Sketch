@@ -18,6 +18,11 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
 
     if (isObj(value) && typeof value.__model === "string") {
         const attrs = (value.attributes ?? {}) as Obj;
+        const hiddenAttributes = new Set(
+            Array.isArray(value.hidden_attributes)
+                ? value.hidden_attributes.filter((key): key is string => typeof key === "string")
+                : [],
+        );
         const rels = Object.entries((value.relations ?? {}) as Obj);
         const shortName = value.__model.split("\\").pop() ?? value.__model;
         const title = [attrs.file_name, attrs.title, attrs.name].find(
@@ -41,7 +46,9 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
                 </button>
                 {open && (
                     <div className="rv-body">
-                        {Object.entries(attrs).map(([k, v]) => <Row key={k} k={k} v={v}/>)}
+                        {Object.entries(attrs).map(([k, v]) => (
+                            <Row key={k} k={k} v={v} hidden={hiddenAttributes.has(k)}/>
+                        ))}
                         {rels.length > 0 && (
                             <div className="rv-relations">
                                 <div className="rv-rels-title">Relationships <span>{rels.length}</span></div>
@@ -107,9 +114,9 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
     return <span className="v-str">{str}</span>;
 }
 
-const Row = ({k, v}: { k: string; v: unknown }) => (
-    <div className="rv-row">
-        <span className="rv-key">{k}</span>
+const Row = ({k, v, hidden = false}: { k: string; v: unknown; hidden?: boolean }) => (
+    <div className={`rv-row${hidden ? " rv-row-hidden" : ""}`}>
+        <span className="rv-key">{k}{hidden && <small className="rv-hidden-badge">Hidden</small>}</span>
         <div className="rv-val"><ResultTree value={v} compact/></div>
     </div>
 );

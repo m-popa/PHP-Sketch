@@ -23,7 +23,18 @@ function normalize(mixed $v, int $depth = 0, bool &$partial = false): mixed
     }
     
     if ($v instanceof Illuminate\Database\Eloquent\Model) {
-        $data = ['__model' => $v::class, 'attributes' => normalize($v->attributesToArray(), $depth + 1, $partial)];
+        $attributes = $v->attributesToArray();
+        $hidden = array_values(array_intersect(array_keys($v->getAttributes()), $v->getHidden()));
+        foreach ($hidden as $key) {
+            if (!array_key_exists($key, $attributes)) {
+                $attributes[$key] = $v->getAttribute($key);
+            }
+        }
+        $data = [
+            '__model' => $v::class,
+            'attributes' => normalize($attributes, $depth + 1, $partial),
+            'hidden_attributes' => $hidden,
+        ];
         
         $relations = $v->getRelations();
         if ($relations !== []) {

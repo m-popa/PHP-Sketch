@@ -443,6 +443,26 @@ pre {
     font-size: 12px;
 }
 
+.rv-hidden-badge {
+    display: inline-flex;
+    margin-left: 7px;
+    padding: 1px 5px;
+    border: 1px solid color-mix(in srgb, var(--accent-text) 35%, transparent);
+    border-radius: 4px;
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+    font: 600 9px/1.5 Inter, sans-serif;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+.rv-row-hidden .rv-key,
+.rv-row-hidden .rv-val,
+.rv-row-hidden .v-str {
+    color: var(--accent-text);
+}
+
 .rv-val {
     min-width: 0;
     overflow-wrap: anywhere;
