@@ -232,7 +232,7 @@ kbd {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 1px;
     background: var(--border);
@@ -1508,12 +1508,37 @@ a.update-release-link:hover { text-decoration: underline; }
 .project-menu-note { border-top: 1px solid var(--border); margin-top: 6px; }
 
 .php-runtime-picker { position: relative; }
-.php-runtime-trigger { background: transparent; color: var(--text-secondary); padding: 4px 8px; font-size: 12px; }
-.php-runtime-trigger small { color: var(--text-muted); font-size: 10px; }
-.php-runtime-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 45; width: min(390px, 85vw); padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-pane); box-shadow: 0 12px 32px #0004; }
-.php-runtime-panel label { display: grid; gap: 8px; font-size: 12px; color: var(--text-primary); margin-bottom: 12px; }
-.php-runtime-panel select { width: 100%; padding: 8px; background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; }
-.php-runtime-panel p { font-size: 11px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+.php-runtime-trigger { background: transparent; color: var(--text-secondary); padding: 5px 8px; }
+.php-runtime-trigger:hover, .php-runtime-trigger[aria-expanded="true"] { background: var(--bg-elevated); }
+.php-runtime-trigger small { color: var(--accent-text); font-size: 10px; }
+.php-runtime-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 45;
+    display: grid;
+    gap: 12px;
+    width: min(390px, 85vw);
+    max-height: min(490px, calc(100vh - 180px));
+    overflow: auto;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-pane);
+    box-shadow: 0 12px 32px #0004;
+}
+.php-runtime-header { display: flex; align-items: center; justify-content: space-between; }
+.php-runtime-header h2 { margin: 0; font-size: 14px; }
+.php-runtime-current { display: grid; gap: 4px; background: var(--bg-elevated); border-radius: 8px; padding: 10px; font-size: 12px; }
+.php-runtime-current span, .php-runtime-current code { color: var(--text-muted); overflow-wrap: anywhere; }
+.php-runtime-options { display: grid; gap: 3px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.php-runtime-options legend { margin-bottom: 5px; font-size: 11px; color: var(--text-muted); }
+.php-runtime-option { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 7px; cursor: pointer; }
+.php-runtime-option:hover { background: var(--bg-elevated); }
+.php-runtime-option:has(input:checked) { background: color-mix(in srgb, var(--accent-text) 10%, var(--bg-pane)); }
+.php-runtime-option input { margin: 0; accent-color: var(--accent); }
+.php-runtime-option span { display: grid; gap: 3px; min-width: 0; font-size: 12px; }
+.php-runtime-option small { color: var(--text-muted); overflow-wrap: anywhere; }
 .php-runtime-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .php-runtime-panel button { font-size: 11px; }
 
@@ -1544,3 +1569,50 @@ a.update-release-link:hover { text-decoration: underline; }
     background: var(--bg-pane);
     color: var(--text-primary);
 }
+
+.editor-runtime-actions { display: flex; align-items: center; gap: 6px; }
+
+.project-index-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.project-index-status svg { color: var(--accent-text); flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .project-index-status .update-spinner { animation: none; }
+}
+
+.editor-host .monaco-editor .suggest-widget {
+    border-radius: 9px;
+    box-shadow: 0 12px 30px #0003;
+}
+
+@media (min-width: 1150px) {
+    .editor-host .monaco-editor .suggest-widget:not(.message) {
+        min-width: min(520px, 44vw);
+    }
+}
+
+.editor-host .suggest-widget .suggest-icon.codicon-symbol-event::before {
+    content: "";
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    background: var(--laravel-suggestion-icon, #ff655b);
+    mask: url("./assets/laravel-mark.svg") center / contain no-repeat;
+    -webkit-mask: url("./assets/laravel-mark.svg") center / contain no-repeat;
+}
+
+:root[data-theme="github-light"],
+:root[data-theme="laravel-lab-light"] {
+    --laravel-suggestion-icon: #c52e25;
+}
+
+.editor-host .suggest-widget .suggest-icon.codicon-symbol-reference { color: var(--accent-text); }
+.editor-host .suggest-widget .suggest-icon.codicon-symbol-property { color: var(--val-num); }
+.editor-host .suggest-widget .suggest-icon.codicon-symbol-method { color: var(--val-bool); }

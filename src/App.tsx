@@ -63,7 +63,7 @@ export default function App() {
             {nativeMenu.error && <div role="alert" className="error-block">{nativeMenu.error}</div>}
             {sessionError && <div role="alert" className="error-block">{sessionError}</div>}
             <section className="workspace">
-                <SnippetEditor activeTab={activeTab} theme={theme}
+                <SnippetEditor activeTab={activeTab} theme={theme} phpExecutable={php.runtime?.path}
                     phpSelector={activeTab.ssh ? <span className="muted" title={activeTab.ssh.phpPath}>PHP · SSH</span> :
                         <PhpSelector key={`${activeTab.id}:${activeTab.project}`} runtime={php.runtime} error={php.error} phpPath={php.phpPath}
                             inherited={php.inherited} override={activeTab.phpPath !== null} binaries={phpBinaries}
