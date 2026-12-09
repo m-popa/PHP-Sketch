@@ -2,8 +2,9 @@ use std::collections::HashMap;
 use tauri::{menu::{Menu, MenuItem, Submenu, PredefinedMenuItem, CheckMenuItem, IsMenuItem}, Manager, State, Wry};
 pub struct ThemeItems(pub Vec<CheckMenuItem<Wry>>);
 pub struct ActionItems(Vec<(String, MenuItem<Wry>)>);
-const THEMES: [(&str, &str); 6] = [
+const THEMES: [(&str, &str); 7] = [
     ("laravel-lab-dark", "Laravel Lab Dark"),
+    ("laravel-lab-light", "Laravel Lab Light"),
     ("github-dark", "GitHub Dark"),
     ("github-light", "GitHub Light"),
     ("dracula", "Dracula"),

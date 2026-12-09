@@ -1,5 +1,6 @@
 export type ThemeId =
     | "laravel-lab-dark"
+    | "laravel-lab-light"
     | "github-dark"
     | "github-light"
     | "dracula"
@@ -98,6 +99,52 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
             valStr: "#a7f3d0",
             scrollbarThumb: "#ffffff1f",
             scrollbarThumbHover: "#ffffff40",
+        },
+    },
+    "laravel-lab-light": {
+        id: "laravel-lab-light",
+        label: "Laravel Lab Light",
+        base: "vs",
+        editor: {
+            bg: "#ffffff",
+            fg: "#202e2d",
+            sel: "#c5eae4",
+            cursor: "#0f766e",
+            lineNo: "#667b78",
+            comment: "657671",
+            keyword: "a63e40",
+            string: "28634a",
+            number: "0f766e",
+            variable: "087266",
+            type: "11635b",
+            fn: "6945a0",
+        },
+        ui: {
+            bgApp: "#f4f8f7",
+            bgTopbar: "#fbfdfc",
+            bgPane: "#ffffff",
+            bgElevated: "#edf4f2",
+            bgHover: "#e1eeeb",
+            bgCard: "#ffffff",
+            bgCardHead: "#f1f7f5",
+            border: "#dce8e4",
+            borderCard: "#e4ece9",
+            textPrimary: "#202e2d",
+            textSecondary: "#354b48",
+            textMuted: "#556c68",
+            accent: "#0f766e",
+            accentHover: "#115e59",
+            accentText: "#0f6b62",
+            warningBg: "#fff8e6",
+            warningBorder: "#e8d8a8",
+            warningText: "#765310",
+            errorText: "#b3353e",
+            valNull: "#556c68",
+            valBool: "#6945a0",
+            valNum: "#0f6b62",
+            valStr: "#28634a",
+            scrollbarThumb: "#243d3926",
+            scrollbarThumbHover: "#243d394d",
         },
     },
     "github-dark": {
