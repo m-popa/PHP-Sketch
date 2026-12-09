@@ -2,7 +2,7 @@ import {version} from "../package.json";
 import {shortcutConflict} from "./lib/shortcuts";
 import {useEffect, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
-import {Cpu, FolderOpen, Info, Keyboard, RotateCcw, Settings, X} from "lucide-react";
+import {Cpu, FolderOpen, Info, Keyboard, Plug, RotateCcw, Settings, X} from "lucide-react";
 
 export type PhpBinary = {
     path: string;
@@ -80,6 +80,7 @@ export function eventToCombo(e: KeyboardEvent): string | null {
 }
 
 type Props = {
+    mcpContainer: (element: HTMLDivElement | null) => void;
     keybindings: Keybindings;
     onChange: (next: Keybindings) => void;
     phpBinaries: PhpBinary[];
@@ -88,8 +89,8 @@ type Props = {
     onClose: () => void;
 };
 
-export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPhpPathChange, onClose}: Props) {
-    const [tab, setTab] = useState<"shortcuts" | "php" | "about">("shortcuts");
+export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPhpPathChange, onClose, mcpContainer}: Props) {
+    const [tab, setTab] = useState<"shortcuts" | "php" | "mcp" | "about">("shortcuts");
     const [search, setSearch] = useState("");
     const [shortcutError, setShortcutError] = useState("");
     const [recording, setRecording] = useState<ShortcutAction | null>(null);
@@ -157,6 +158,11 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                             <Cpu size={14}/>
                             <span>PHP</span>
                         </div>
+                        <button type="button" className={`ssh-item mcp-settings-nav${tab === "mcp" ? " active" : ""}`}
+                            onClick={() => setTab("mcp")}>
+                            <Plug size={14} aria-hidden="true"/>
+                            <span>MCP</span>
+                        </button>
                         <div
                             className={`ssh-item${tab === "about" ? " active" : ""}`}
                             onClick={() => setTab("about")}
@@ -167,7 +173,7 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                     </aside>
 
                     <div className="ssh-form">
-                        {tab === "php" ? (
+                        {tab === "mcp" ? <div ref={mcpContainer}/> : tab === "php" ? (
                             <div className="php-settings">
                                 <label>
                                     <span>Standalone PHP default</span>
