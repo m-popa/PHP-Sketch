@@ -1659,3 +1659,42 @@ a.update-release-link:hover { text-decoration: underline; }
     font: 700 10px/1 system-ui, sans-serif;
 }
 .editor-host .suggest-widget .suggest-icon.codicon-symbol-method { color: var(--val-bool); }
+
+.rv-enum {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px 8px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.rv-enum-badge {
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.rv-enum-case { color: var(--text-primary); }
+
+.rv-datetime {
+    display: inline-grid;
+    gap: 6px;
+    max-width: 100%;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--bg-card-head);
+    overflow-wrap: anywhere;
+}
+
+.rv-datetime-type, .rv-datetime-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+}
+
+.rv-datetime-type { color: var(--text-secondary); font-size: 11px; }

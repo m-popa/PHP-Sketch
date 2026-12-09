@@ -18,7 +18,7 @@ return \App\Models\User::first();
 
 | Feature | What you can do |
 | --- | --- |
-| Results | Browse collapsible Eloquent models, relationships, and collections. Hidden attributes carry a **Hidden** badge. Load more items for paginated results, copy JSON, or inspect SQL, bindings, and timings in **Queries**. |
+| Results | Browse collapsible Eloquent models, relationships, and collections. Hidden attributes carry a **Hidden** badge. Load more items for paginated results, copy results, or inspect SQL, bindings, and timings in **Queries**. |
 | Saved snippets | Open **Snippets** to preview and name the current editor contents before saving. Search by name or code, preview saved snippets, rename or delete them, and load them back into the editor. Snippets are stored locally. |
 | Tabs | Keep separate projects, SSH targets, PHP runtimes, code, and output. Use **⌘T** to open a tab, **⌘W** to close it, and **⌘1–⌘9** to switch tabs. |
 | Appearance | Choose Laravel Lab Dark, Laravel Lab Light, GitHub Dark, GitHub Light, Dracula, One Dark, or Monokai from the toolbar or native **Theme** menu. Themes apply to both the app and editor. |

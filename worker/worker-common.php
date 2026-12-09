@@ -18,8 +18,22 @@ function normalize(mixed $v, int $depth = 0, bool &$partial = false): mixed
         return $v;
     }
     
+    if ($v instanceof UnitEnum) {
+        $case = ['__enum' => $v::class, 'case' => $v->name];
+        if ($v instanceof BackedEnum) {
+            $case['value'] = normalize($v->value, $depth, $partial);
+        }
+        return $case;
+    }
+
     if ($v instanceof DateTimeInterface) {
-        return $v->format(DATE_ATOM);
+        $format = $v->format('u') === '000000' ? 'Y-m-d H:i:s' : 'Y-m-d H:i:s.u';
+        return [
+            '__datetime' => $v::class,
+            'timestamp' => $v->format('U'),
+            'value' => $v->format($format),
+            'timezone' => $v->format('P'),
+        ];
     }
     
     if ($v instanceof Illuminate\Database\Eloquent\Model) {

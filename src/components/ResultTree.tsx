@@ -5,16 +5,42 @@ type Obj = Record<string, unknown>;
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-function formatIsoDate(iso: string): string {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
-export function ResultTree({value, compact = false}: { value: unknown; compact?: boolean }) {
+export function ResultTree({value, compact = false, modelAttribute = false}: { value: unknown; compact?: boolean; modelAttribute?: boolean }) {
     const [open, setOpen] = useState(!compact);
+
+    if (isObj(value) && typeof value.__datetime === "string" && typeof value.timestamp === "string"
+        && typeof value.value === "string" && typeof value.timezone === "string") {
+        return (
+            <div className="rv-datetime">
+                <div className="rv-datetime-type">
+                    <code>{value.__datetime}</code>
+                    <code className="v-num">@{value.timestamp}</code>
+                </div>
+                <div className="rv-datetime-value">
+                    <code className="v-date">{value.value}</code>
+                    <small className="muted">UTC{value.timezone}</small>
+                </div>
+            </div>
+        );
+    }
+
+    if (isObj(value) && typeof value.__enum === "string" && typeof value.case === "string") {
+        const name = value.__enum.split("\\").pop() ?? value.__enum;
+        const backing = value.value;
+        return (
+            <span className="rv-enum">
+                <small className="rv-enum-badge">Enum</small>
+                <code className="rv-enum-case" title={value.__enum}>{name}::{value.case}</code>
+                {(typeof backing === "string" || typeof backing === "number") && (
+                    <code className={typeof backing === "string" ? "v-str" : "v-num"}>
+                        {typeof backing === "string" ? JSON.stringify(backing) : backing}
+                    </code>
+                )}
+            </span>
+        );
+    }
 
     if (isObj(value) && typeof value.__model === "string") {
         const attrs = (value.attributes ?? {}) as Obj;
@@ -47,7 +73,7 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
                 {open && (
                     <div className="rv-body">
                         {Object.entries(attrs).map(([k, v]) => (
-                            <Row key={k} k={k} v={v} hidden={hiddenAttributes.has(k)}/>
+                            <Row key={k} k={k} v={v} hidden={hiddenAttributes.has(k)} modelAttribute/>
                         ))}
                         {rels.length > 0 && (
                             <div className="rv-relations">
@@ -109,15 +135,18 @@ export function ResultTree({value, compact = false}: { value: unknown; compact?:
     if (typeof value === "number") return <span className="v-num">{value}</span>;
     const str = String(value);
     if (typeof value === "string" && ISO_DATE_RE.test(str)) {
-        return <span className="v-date" title={str}>{formatIsoDate(str)}</span>;
+        const display = modelAttribute
+            ? str.replace("T", " ").replace(/\.0+(?=Z|[+-]\d{2}:\d{2}$)/, "").replace(/(Z|[+-]\d{2}:\d{2})$/, offset => offset === "Z" ? " UTC" : ` ${offset}`)
+            : str;
+        return <span className="v-date" title={str}>{display}</span>;
     }
     return <span className="v-str">{str}</span>;
 }
 
-const Row = ({k, v, hidden = false}: { k: string; v: unknown; hidden?: boolean }) => (
+const Row = ({k, v, hidden = false, modelAttribute = false}: { k: string; v: unknown; hidden?: boolean; modelAttribute?: boolean }) => (
     <div className={`rv-row${hidden ? " rv-row-hidden" : ""}`}>
         <span className="rv-key">{k}{hidden && <small className="rv-hidden-badge">Hidden</small>}</span>
-        <div className="rv-val"><ResultTree value={v} compact/></div>
+        <div className="rv-val"><ResultTree value={v} compact modelAttribute={modelAttribute}/></div>
     </div>
 );
 

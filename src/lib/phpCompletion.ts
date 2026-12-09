@@ -11,6 +11,35 @@ export type LaravelProjectMetadata = {
     failed: number;
 };
 
+const MODEL_TERMINALS = new Set(["first", "firstorfail", "find", "findorfail", "sole"]);
+
+function inferClass(expression: string): string | undefined {
+    const constructed = expression.match(/^new\s+([\\\w]+)\b/);
+    if (constructed) return constructed[1];
+
+    const root = expression.match(/^([\\\w]+)\s*::\s*/);
+    if (!root) return undefined;
+    let rest = expression.slice(root[0].length);
+    while (rest) {
+        const call = rest.match(/^(\w+)\s*\(/);
+        if (!call) return undefined;
+        const tokens = /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|[()]/g;
+        tokens.lastIndex = call[0].length;
+        let depth = 1;
+        let token: RegExpExecArray | null;
+        while ((token = tokens.exec(rest))) {
+            if (token[0] === "(") depth++;
+            if (token[0] === ")" && --depth === 0) break;
+        }
+        if (!token) return undefined;
+        rest = rest.slice(tokens.lastIndex).trimStart();
+        if (!rest) return MODEL_TERMINALS.has(call[1].toLowerCase()) ? root[1] : undefined;
+        if (!rest.startsWith("->")) return undefined;
+        rest = rest.slice(2).trimStart();
+    }
+    return undefined;
+}
+
 export function phpCompletions(
     monaco: typeof Monaco, model: Monaco.editor.ITextModel, position: Monaco.Position, index: ProjectIndex, metadata?: LaravelProjectMetadata,
 ): Monaco.languages.CompletionList {
@@ -28,10 +57,10 @@ export function phpCompletions(
         const start = Math.max(1, position.lineNumber - 150);
         const previous = model.getValueInRange(new monaco.Range(start, 1, position.lineNumber, word.startColumn));
         const variable = member[1].slice(1);
-        const assignments = [...previous.matchAll(new RegExp(`\\$${variable}\\s*=(?!=|>)\\s*([^;\\n]*)`, "g"))];
+        const assignments = [...previous.matchAll(new RegExp(`\\$${variable}\\s*=(?!=|>)\\s*([^;]*)`, "g"))];
         const assigned = assignments[assignments.length - 1]?.[1];
-        const inferred = assigned?.match(/^new\s+([\\\w]+)\b|^([\\\w]+)::(?:first|firstOrFail|find|findOrFail)\s*\(/);
-        const entry = inferred && findClass(inferred[1] || inferred[2]);
+        const inferred = assigned && inferClass(assigned.trim());
+        const entry = inferred ? findClass(inferred) : undefined;
         const relationships = new Set(entry?.relationships ?? []);
         const methods = (entry?.methods ?? []).map(name => {
                 const relationship = relationships.has(name);

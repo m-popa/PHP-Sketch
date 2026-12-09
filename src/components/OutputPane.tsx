@@ -22,7 +22,9 @@ export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () 
         setCopied(false);
         setCopyError("");
         try {
-            await navigator.clipboard.writeText(JSON.stringify(activeTab.result?.result, null, 2) ?? "null");
+            const value = activeTab.result?.result;
+            const text = typeof value === "string" ? value : JSON.stringify(value, null, 2) ?? "null";
+            await navigator.clipboard.writeText(text);
             if (attempt !== copyAttempt.current) return;
             setCopied(true);
             timeout.current = setTimeout(() => setCopied(false), 1500);
@@ -66,7 +68,7 @@ export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () 
                                 onClick={copyResult}
                             >
                                 {copied ? <Check size={12}/> : <Copy size={12}/>}
-                                {copied ? "Copied" : activeTab.result.meta?.result_partial ? "Copy partial JSON" : "Copy JSON"}
+                                {copied ? "Copied" : activeTab.result.meta?.result_partial ? "Copy partial result" : "Copy"}
                             </button>
                         )}
                     </div>
