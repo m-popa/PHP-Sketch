@@ -1,3 +1,4 @@
+mod project_index;
 pub mod mcp;
 mod php;
 mod runner;
@@ -40,7 +41,7 @@ pub fn run() {
                 let _ = app.emit("menu-action", action);
             }
         })
-        .invoke_handler(tauri::generate_handler![mcp::mcp_enable, mcp::mcp_disable, mcp::mcp_sync, run_snippet, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
+        .invoke_handler(tauri::generate_handler![project_index::index_php_project, project_index::read_project_columns, mcp::mcp_enable, mcp::mcp_disable, mcp::mcp_sync, run_snippet, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
         .build(tauri::generate_context!())
         .expect("error while building Laravel Lab")
         .run(|app, event| {

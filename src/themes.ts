@@ -424,7 +424,7 @@ export function applyUiTheme(themeId: ThemeId) {
     }
 }
 
-export function registerPhpSnippetTokenizer(monaco: any) {
+export function registerPhpSnippetTokenizer(monaco: any, hasLaravelContext: () => boolean) {
     if (!monaco.languages.getLanguages().some((l: any) => l.id === "php-snippet")) {
         monaco.languages.register({id: "php-snippet"});
     }
@@ -465,6 +465,7 @@ export function registerPhpSnippetTokenizer(monaco: any) {
             root: [
                 [/<\?(?:php|=)?|\?>/, "metatag"],
                 [/\/\/.*$/, "comment"],
+                [/#(?=\[)/, "metatag"],
                 [/#.*$/, "comment"],
                 [/\/\*/, "comment", "@comment"],
                 [/\$[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*/, "variable"],
@@ -475,6 +476,7 @@ export function registerPhpSnippetTokenizer(monaco: any) {
                 [/\d*\.\d+([eE][-+]?\d+)?/, "number.float"],
                 [/0[xX][0-9a-fA-F]+/, "number.hex"],
                 [/\d+/, "number"],
+                [/[A-Z][a-zA-Z0-9_]*(?=\s*::|\\)/, "type"],
                 [/[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*/, {
                     cases: {
                         "@keywords": "keyword",
@@ -515,6 +517,12 @@ export function registerPhpSnippetTokenizer(monaco: any) {
                 endColumn: word.endColumn,
             };
             const Kind = monaco.languages.CompletionItemKind;
+            const source = model.getLineContent(position.lineNumber);
+            const prefix = source.slice(0, word.startColumn - 1);
+            const laravel = hasLaravelContext();
+            const member = /(?:->|::)\s*$/.test(prefix);
+            const hasArguments = /^\s*\(/.test(source.slice(word.endColumn - 1));
+            const call = (name: string) => hasArguments ? name : `${name}($0)`;
 
             const methods = [
                 "first", "firstOrFail", "firstOrCreate", "firstOrNew", "find", "findOrFail",
@@ -533,6 +541,8 @@ export function registerPhpSnippetTokenizer(monaco: any) {
             const helpers = [
                 "dd", "dump", "collect", "now", "today", "config", "env", "app",
                 "auth", "request", "response", "route", "view", "abort", "throw_if",
+            ];
+            const phpFunctions = [
                 "array_map", "array_filter", "json_encode", "json_decode",
                 "str_contains", "str_replace", "count", "empty", "isset", "sprintf",
             ];
@@ -542,21 +552,23 @@ export function registerPhpSnippetTokenizer(monaco: any) {
 
             return {
                 suggestions: [
-                    ...methods.map((m) => ({
+                    ...(member && laravel ? methods : []).map((m) => ({
                         label: m,
-                        kind: Kind.Method,
-                        insertText: `${m}($0)`,
+                        detail: "Laravel",
+                        kind: Kind.Event,
+                        insertText: call(m),
                         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                         range,
                     })),
-                    ...helpers.map((h) => ({
+                    ...(member ? [] : laravel ? [...helpers, ...phpFunctions] : phpFunctions).map((h) => ({
                         label: h,
-                        kind: Kind.Function,
-                        insertText: `${h}($0)`,
+                        detail: helpers.includes(h) ? "Laravel helper" : "PHP built-in",
+                        kind: helpers.includes(h) ? Kind.Event : Kind.Function,
+                        insertText: call(h),
                         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                         range,
                     })),
-                    ...keywords.map((k) => ({
+                    ...(member ? [] : keywords).map((k) => ({
                         label: k,
                         kind: Kind.Keyword,
                         insertText: k,

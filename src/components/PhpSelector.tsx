@@ -1,4 +1,5 @@
-import {useEffect, useRef, useState} from "react";
+import {ChevronDown, FolderOpen, RefreshCw, X} from "lucide-react";
+import {useEffect, useId, useRef, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
 import type {PhpBinary} from "../SettingsModal";
 import type {PhpRuntime} from "../hooks/usePhpRuntime";
@@ -10,6 +11,16 @@ type Props = {
 };
 export function PhpSelector({runtime, error, phpPath, inherited, override, binaries, project, busy, onSelect, onRemember, onRefresh}: Props) {
     const [expanded, setExpanded] = useState(false);
+    const id = useId();
+    const trigger = useRef<HTMLButtonElement>(null);
+    const inheritedLabel = project ? "Project preference" : "Standalone default";
+    const choices = [
+        {path: null, label: inheritedLabel, detail: inherited || "Uses automatic selection"},
+        {path: "", label: "Automatic", detail: project ? "Detect PHP from this project’s environment" : "Detect PHP from the system environment"},
+        ...binaries.map(binary => ({path: binary.path, label: binary.label, detail: binary.path})),
+        ...(phpPath && !binaries.some(binary => binary.path === phpPath)
+            ? [{path: phpPath, label: "Custom executable", detail: phpPath}] : []),
+    ];
     const container = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!expanded) return;
@@ -21,37 +32,51 @@ export function PhpSelector({runtime, error, phpPath, inherited, override, binar
     }, [expanded]);
     return (
         <div className="php-runtime-picker" ref={container}>
-            <button type="button" className="php-runtime-trigger" aria-expanded={expanded}
+            <button type="button" className="php-runtime-trigger" ref={trigger} aria-expanded={expanded} aria-controls={expanded ? id : undefined}
                 title={error || (runtime ? `${runtime.path}\n${runtime.source}` : "Resolving PHP…")}
                 onClick={() => setExpanded(value => !value)}>
                 {error ? "PHP unavailable" : runtime ? `PHP ${runtime.version}` : "Resolving PHP…"}
                 {runtime && <small>{phpPath ? override ? "Tab" : project ? "Project" : "Default" : "Auto"}</small>}
+                <ChevronDown size={13} aria-hidden="true"/>
             </button>
-            {expanded && <div className="php-runtime-panel" onKeyDown={event => {
-                if (event.key === "Escape") { event.stopPropagation(); setExpanded(false); }
+            {expanded && <section id={id} className="php-runtime-panel" aria-label="PHP runtime" onKeyDown={event => {
+                if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setExpanded(false);
+                    trigger.current?.focus();
+                }
             }}>
-                <label>PHP for this tab
-                    <select disabled={busy} value={override ? phpPath : "__inherit__"}
-                        onChange={event => onSelect(event.target.value === "__inherit__" ? null : event.target.value)}>
-                        <option value="__inherit__">{project ? "Project preference" : "Standalone default"}{inherited ? " (saved binary)" : " (automatic)"}</option>
-                        <option value="">Automatic — {project ? "project environment" : "system environment"}</option>
-                        {binaries.map(binary => <option key={binary.path} value={binary.path}>{binary.label}</option>)}
-                        {phpPath && !binaries.some(binary => binary.path === phpPath) && <option value={phpPath}>{phpPath}</option>}
-                    </select>
-                </label>
-                <button type="button" className="secondary" disabled={busy} onClick={async () => {
-                    const path = await open({multiple: false, directory: false, title: "Select PHP executable"});
-                    if (typeof path === "string") onSelect(path);
-                }}>Choose custom executable…</button>
-                {runtime && <p title={runtime.path}>Using {runtime.source}<br/><code>{runtime.path}</code></p>}
+                <header className="php-runtime-header">
+                    <h2>PHP for this tab</h2>
+                    <button type="button" className="tab-close" aria-label="Close PHP picker"
+                        onClick={() => {setExpanded(false); trigger.current?.focus();}}><X size={15}/></button>
+                </header>
+                {runtime && !error && <div className="php-runtime-current">
+                    <strong>Using PHP {runtime.version}</strong>
+                    <span>{runtime.source}</span>
+                    <code>{runtime.path}</code>
+                </div>}
                 {error && <p role="alert" className="error-block">{error}</p>}
+                <fieldset className="php-runtime-options" disabled={busy}>
+                    <legend>Choose executable</legend>
+                    {choices.map(({path, label, detail}) => <label key={path ?? "inherit"} className="php-runtime-option">
+                        <input type="radio" name={id} checked={path === (override ? phpPath : null)}
+                            onChange={() => onSelect(path)}/>
+                        <span><strong>{label}</strong><small>{detail}</small></span>
+                    </label>)}
+                </fieldset>
                 <div className="php-runtime-actions">
-                    {project && <button type="button" className="secondary" disabled={busy || !runtime} onClick={onRemember}>Remember for project</button>}
-                    <button type="button" className="secondary" disabled={busy} onClick={onRefresh}>Refresh</button>
-                    <button type="button" className="secondary" onClick={() => setExpanded(false)}>Done</button>
+                    <button type="button" className="secondary" disabled={busy} onClick={async () => {
+                        const path = await open({multiple: false, directory: false, title: "Select PHP executable"});
+                        if (typeof path === "string") onSelect(path);
+                    }}><FolderOpen size={14}/> Browse…</button>
+                    <button type="button" className="secondary" disabled={busy} onClick={onRefresh}>
+                        <RefreshCw size={13}/> Rescan
+                    </button>
+                    {project && override && <button type="button" className="secondary" disabled={busy || !runtime}
+                        onClick={onRemember}>Save for project</button>}
                 </div>
-                <p>Tab overrides stay in this tab. Saved project preferences apply to tabs using the project preference.</p>
-            </div>}
+            </section>}
         </div>
     );
 }

@@ -24,6 +24,20 @@ return \App\Models\User::first();
 | Appearance | Choose Laravel Lab Dark, Laravel Lab Light, GitHub Dark, GitHub Light, Dracula, One Dark, or Monokai from the toolbar or native **Theme** menu. Themes apply to both the app and editor. |
 | Settings and updates | Customize shortcuts in **Settings** (**⌘,**). Use **Laravel Lab → Check for Updates…** to compare your installed version with GitHub Releases. |
 
+## Project autocomplete
+
+For a local project, click **Index project** above the editor to add project
+classes and public methods to the built-in PHP and Laravel suggestions. For
+example, after `$user = User::first();`, type `$user->` to see methods declared
+on the indexed class.
+
+Indexing runs in the background and reads PHP files under `app/`, `modules/`,
+and `src/`. Declared attributes from `$fillable`, `$casts`, and `$appends`
+appear as properties. For Laravel projects, the same action boots the app and
+reads column names from its configured database connections. Source suggestions
+remain available if schema lookup fails. Click **Reindex project** to refresh
+the session cache after changing code or schema.
+
 ## PHP and SSH
 
 - **Local PHP:** Click the PHP version above the editor to change the runtime for the active tab. Set a standalone default in **Settings**, or use **Remember for project** to save a project preference. Saving **Automatic** clears the project’s pinned runtime.
