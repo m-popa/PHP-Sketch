@@ -53,7 +53,7 @@ export function phpCompletions(
         return {
             suggestions: [...methods, ...inherited, ...[...attributes].filter(name => !relationships.has(name)).map(name => ({
                 label: name, kind: monaco.languages.CompletionItemKind.Property, insertText: name,
-                sortText: `1${name}`, range, detail: "Eloquent attribute",
+                sortText: `1${name}`, range, detail: "Attribute",
             }))],
         };
     }
