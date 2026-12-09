@@ -1524,3 +1524,23 @@ a.update-release-link:hover { text-decoration: underline; }
 .rv-col-body > .rv-card { margin: 0; border: 0; border-bottom: 1px solid var(--border-card); border-radius: 0; }
 .rv-col-body > .rv-card > .rv-head { background: transparent; border-radius: 0; padding-block: 10px; }
 .rv-col-body > .rv-card > .rv-head:hover { background: var(--bg-hover); }
+
+.mcp-settings-nav {
+    justify-content: flex-start;
+    background: transparent;
+    font-weight: inherit;
+}
+
+.mcp-controls { display: grid; gap: 12px; max-width: 460px; font-size: 13px; }
+.mcp-controls h2 { margin: 0; font-size: 16px; }
+.mcp-controls button { justify-self: start; }
+.mcp-controls p { margin: 0; line-height: 1.5; }
+.mcp-controls label { display: grid; gap: 5px; }
+.mcp-controls input {
+    width: 100%;
+    padding: 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-pane);
+    color: var(--text-primary);
+}

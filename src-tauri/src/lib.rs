@@ -1,3 +1,4 @@
+pub mod mcp;
 mod php;
 mod runner;
 mod execution;
@@ -27,6 +28,7 @@ pub fn run() {
     }
     tauri::Builder::default()
         .manage(Runs::default())
+        .manage(mcp::Bridge::default())
         .plugin(tauri_plugin_dialog::init())
         .setup(menus::setup)
         .on_menu_event(|app, event| {
@@ -38,11 +40,12 @@ pub fn run() {
                 let _ = app.emit("menu-action", action);
             }
         })
-        .invoke_handler(tauri::generate_handler![run_snippet, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
+        .invoke_handler(tauri::generate_handler![mcp::mcp_enable, mcp::mcp_disable, mcp::mcp_sync, run_snippet, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
         .build(tauri::generate_context!())
         .expect("error while building Laravel Lab")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<mcp::Bridge>().disable();
                 app.state::<Runs>().cancel_all();
                 execution::stop_processes();
             }

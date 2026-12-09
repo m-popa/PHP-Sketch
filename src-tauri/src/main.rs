@@ -9,5 +9,16 @@ fn main() {
         }
         std::process::exit(1);
     }
+    if std::env::args().nth(1).as_deref() == Some("--mcp") {
+        let Some(path) = std::env::args().nth(2) else {
+            eprintln!("Usage: laravel-lab --mcp SOCKET_PATH");
+            std::process::exit(2);
+        };
+        if let Err(error) = laravel_lab_lib::mcp::serve(&path) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     laravel_lab_lib::run();
 }

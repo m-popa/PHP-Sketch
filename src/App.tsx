@@ -1,3 +1,4 @@
+import {McpPanel} from "./components/McpPanel";
 import {PhpSelector} from "./components/PhpSelector";
 import {usePhpRuntime} from "./hooks/usePhpRuntime";
 import {useState} from "react";
@@ -22,6 +23,7 @@ export default function App() {
     const {phpBinaries, refreshPhpBinaries, recentProjects, setRecentProjects, keybindings, setKeybindings,
         sshConnections, setSshConnections, theme, setTheme} = useAppPreferences();
     const [sshOpen, setSshOpen] = useState(false);
+    const [mcpContainer, setMcpContainer] = useState<HTMLDivElement | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [snippetsOpen, setSnippetsOpen] = useState(false);
     const {updateOpen, setUpdateOpen, updateStatus, checkForUpdates} = useReleaseCheck();
@@ -40,7 +42,7 @@ export default function App() {
     }
 
     const actions: Record<ShortcutAction, () => void> = {
-        run: runSnippet, stop: stopSnippet, reopenTab, newTab: addTab, closeTab: () => closeTab(activeTab.id),
+        run: runSnippet, stop: stopSnippet, reopenTab, newTab: () => addTab(), closeTab: () => closeTab(activeTab.id),
         openProject: chooseProject, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
         openSsh: () => setSshOpen(true), openSettings: () => setSettingsOpen(true),
     };
@@ -57,7 +59,7 @@ export default function App() {
                 onOpenSnippets={() => setSnippetsOpen(true)}
                 runSnippet={runSnippet} stopSnippet={stopSnippet} keybindings={keybindings} onOpenSettings={() => setSettingsOpen(true)}/>
             <TabBar tabs={tabs} activeTab={activeTab} setActiveTabId={setActiveTabId} closeTab={closeTab}
-                addTab={addTab} reopenTab={reopenTab} canReopen={canReopen} newTabShortcut={keybindings.newTab}/>
+                addTab={() => addTab()} reopenTab={reopenTab} canReopen={canReopen} newTabShortcut={keybindings.newTab}/>
             {nativeMenu.error && <div role="alert" className="error-block">{nativeMenu.error}</div>}
             {sessionError && <div role="alert" className="error-block">{sessionError}</div>}
             <section className="workspace">
@@ -74,6 +76,9 @@ export default function App() {
                 <OutputPane loadMore={loadMore} activeTab={activeTab}/>
             </section>
 
+            <McpPanel container={mcpContainer} tab={activeTab} phpPath={php.runtime?.path ?? (php.phpPath || null)} blocked={modalOpen}
+                onDraft={addTab}/>
+
             {sshOpen && (
                 <SshModal
                     connections={sshConnections}
@@ -87,6 +92,7 @@ export default function App() {
 
             {settingsOpen && (
                 <SettingsModal
+                    mcpContainer={setMcpContainer}
                     keybindings={keybindings}
                     onChange={setKeybindings}
                     phpBinaries={phpBinaries}

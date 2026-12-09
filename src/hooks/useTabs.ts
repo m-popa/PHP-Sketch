@@ -52,7 +52,8 @@ export function useTabs() {
         reopenTab: () => dispatch({type: "reopen"}),
         setActiveTabId: (id: string) => dispatch({type: "select", id}),
         updateTab: (id: string, patch: Partial<Tab>, expectedRunId?: string) => dispatch({type: "update", id, patch, expectedRunId}),
-        addTab: () => dispatch({type: "add", tab: createTab()}),
+        addTab: (draft?: Pick<Tab, "code" | "project" | "phpPath">) =>
+            dispatch({type: "add", tab: {...createTab(), ...draft}}),
         closeTab: (id: string) => dispatch({type: "close", id}),
     };
 }

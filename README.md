@@ -32,6 +32,36 @@ return \App\Models\User::first();
 
 Snippets run with the PHP process’s permissions in the selected environment. Use trusted code and take care when connecting to production.
 
+## Agent integration (MCP)
+
+Open **Settings → MCP** in Laravel Lab and enable it for the current session. Copy the socket
+path into your MCP client's local stdio server configuration. Use the executable
+inside your installed app (adjust the path if you installed it elsewhere):
+
+```json
+{
+  "mcpServers": {
+    "laravel-lab": {
+      "command": "/Applications/Laravel Lab.app/Contents/MacOS/laravel-lab",
+      "args": ["--mcp", "PASTE_SOCKET_PATH_HERE"]
+    }
+  }
+}
+```
+
+The agent can read the selected local project and PHP path, and queue PHP drafts
+in new tabs. Review a draft and click **Run** when ready. To share run status and
+query timings, click **Share run summary**. The bridge only supports local tabs
+and uses a private Unix socket. Update the client's socket path after restarting
+Laravel Lab.
+
+### Try it
+
+With MCP enabled and a local tab selected, ask your agent: “Use Laravel Lab to
+draft `return 2 + 2;`.” Close Settings if it's still open. A new tab should appear.
+Click **Run** and check for `4`. Then use **Settings → MCP → Share run summary**
+and ask the agent to read the shared result.
+
 ## Build from source
 
 You’ll need macOS, Xcode Command Line Tools, Node.js 20+, and stable Rust. Running snippets also requires a PHP CLI, and remote execution requires OpenSSH.
