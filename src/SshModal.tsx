@@ -1,7 +1,7 @@
 import {invoke} from "@tauri-apps/api/core";
 import {useEffect, useRef, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
-import {FolderOpen, Server, Trash2, X} from "lucide-react";
+import {FolderOpen, KeyRound, LockKeyhole, Server, Trash2, X} from "lucide-react";
 
 export type SshConnection = {
     id: string;
@@ -132,7 +132,7 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
 
     return (
         <div className="modal-backdrop">
-            <div className="modal-card" ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="SSH Connections">
+            <div className="modal-card ssh-modal-card" ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="SSH Connections">
                 <div className="modal-head">
                     <span><Server size={15}/> SSH Connections</span>
                     <div className="modal-actions">
@@ -221,13 +221,21 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
                             </label>
                         </div>
 
-                        <label>
-                            <span>Authentication</span>
-                            <select className="php-select-input" value={draft.authMethod ?? "key"}
-                                onChange={e => setDraft({...draft, authMethod: e.target.value === "password" ? "password" : "key"})}>
-                                <option value="key">SSH key</option><option value="password">Password</option>
-                            </select>
-                        </label>
+                        <fieldset className="ssh-auth">
+                            <legend>Authentication</legend>
+                            <div className="ssh-grid">
+                                {([{value: "key", label: "SSH key", Icon: KeyRound},
+                                    {value: "password", label: "Password", Icon: LockKeyhole}] as const).map(({value, label, Icon}) => (
+                                    <label key={value} className="ssh-auth-option">
+                                        <input type="radio" name="ssh-auth-method" value={value}
+                                            checked={(draft.authMethod ?? "key") === value}
+                                            onChange={() => setDraft({...draft, authMethod: value})}/>
+                                        <Icon size={15} aria-hidden="true"/>
+                                        <span>{label}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
                         {draft.authMethod === "password" ? <label>
                             <span>Password (this session only)</span>
                             <input type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)}/>

@@ -1,37 +1,52 @@
 import {ExternalLink} from "./ExternalLink";
-import {X} from "lucide-react";
+import {AlertTriangle, ArrowUpRight, CheckCircle2, LoaderCircle, X} from "lucide-react";
 import {version} from "../../package.json";
 import type {UpdateStatus} from "../hooks/useReleaseCheck";
+import {useEffect, useRef} from "react";
 
 export function UpdateModal({updateStatus, onClose}: {updateStatus: UpdateStatus; onClose: () => void}) {
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        dialogRef.current?.focus();
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onClose();
+            }
+        };
+        document.addEventListener("keydown", closeOnEscape, true);
+        return () => document.removeEventListener("keydown", closeOnEscape, true);
+    }, [onClose]);
+
+    const hasError = Boolean(updateStatus.error);
+    const upToDate = updateStatus.message === "You’re up to date.";
     return (
         <div className="modal-backdrop" onClick={onClose}>
-            <div className="modal-card" style={{width: "min(440px, 92vw)", minHeight: "auto"}} onClick={(e) => e.stopPropagation()}>
-                <div className="modal-head">
-                    <span>Check for Updates</span>
-                    <button type="button" className="tab-close" onClick={onClose} aria-label="Close">
-                        <X size={16}/>
-                    </button>
+            <div className="modal-card update-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true"
+                aria-label="Check for Updates" onClick={(event) => event.stopPropagation()}>
+                <div className="update-modal-head">
+                    <div className="update-brand-mark"><ArrowUpRight size={17}/></div>
+                    <button type="button" className="tab-close" onClick={onClose} aria-label="Close"><X size={16}/></button>
                 </div>
-                <div className="ssh-form">
-                    <p style={{margin: 0, fontSize: 13}}>
-                        Current version: <strong>{version}</strong>
+                <div className="update-modal-body">
+                    <div className={`update-status-icon${hasError ? " error" : upToDate ? " success" : ""}`}>
+                        {updateStatus.checking ? <LoaderCircle size={23} className="update-spinner"/> :
+                            hasError ? <AlertTriangle size={22}/> : <CheckCircle2 size={22}/>}
+                    </div>
+                    <h2>{updateStatus.checking ? "Checking for updates" : hasError ? "Couldn’t check for updates" :
+                        upToDate ? "You’re up to date" : updateStatus.latest ? "A new version is available" : "Update check complete"}</h2>
+                    <p className="update-status-copy" role="status">
+                        {updateStatus.checking ? "Looking for the latest Laravel Lab release on GitHub…" :
+                            hasError ? updateStatus.error : updateStatus.message}
                     </p>
-                    {updateStatus.checking && <p className="muted" style={{margin: 0}}>Checking GitHub Releases…</p>}
-                    {updateStatus.message && <p role="status">{updateStatus.message}</p>}
-                    {updateStatus.error && (
-                        <p className="error-block" style={{margin: 0, fontSize: 12}}>
-                            Could not check for updates: {updateStatus.error}
-                        </p>
+                    <div className="update-version-row">
+                        <div><span>Installed version</span><strong>{version}</strong></div>
+                        {!updateStatus.checking && updateStatus.latest && <div><span>Latest release</span><strong>{updateStatus.latest}</strong></div>}
+                    </div>
+                    {updateStatus.url && !updateStatus.checking && (
+                        <ExternalLink href={updateStatus.url} className="update-release-link">View release on GitHub <ArrowUpRight size={14}/></ExternalLink>
                     )}
-                    {!updateStatus.checking && !updateStatus.error && updateStatus.latest && (
-                        <p style={{margin: 0, fontSize: 13}}>
-                            Latest release: <strong>{updateStatus.latest}</strong>{" "}
-                            {updateStatus.url && (
-                                <ExternalLink href={updateStatus.url}>View on GitHub</ExternalLink>
-                            )}
-                        </p>
-                    )}
+                    {updateStatus.error && updateStatus.error.includes("GitHub") && <p className="update-help">Check your connection and try again later.</p>}
                 </div>
             </div>
         </div>

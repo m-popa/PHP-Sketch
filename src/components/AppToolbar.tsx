@@ -1,4 +1,4 @@
-import {Check, ChevronDown, Palette, Play, Square, Server, Settings} from "lucide-react";
+import {BookOpen, Check, ChevronDown, Palette, Play, Square, Server, Settings} from "lucide-react";
 import {useEffect, useRef, useState} from "react";
 import {THEME_LIST, isThemeId, type ThemeId} from "../themes";
 import {formatShortcut, type Keybindings} from "../SettingsModal";
@@ -7,9 +7,9 @@ import type {Tab} from "../types";
 
 const appIconUrl = new URL("../../src-tauri/icons/128x128.png", import.meta.url).href;
 
-export function AppToolbar({activeTab, recentProjects, onRemoveRecent, openProjectPath, chooseProject, onOpenSsh, theme, setTheme, runSnippet, stopSnippet, keybindings, onOpenSettings}: {
+export function AppToolbar({activeTab, recentProjects, onRemoveRecent, openProjectPath, chooseProject, onOpenSsh, onOpenSnippets, theme, setTheme, runSnippet, stopSnippet, keybindings, onOpenSettings}: {
     activeTab: Tab; recentProjects: string[]; onRemoveRecent: (path: string) => void; openProjectPath: (path: string) => void;
-    chooseProject: () => void; onOpenSsh: () => void; theme: ThemeId; setTheme: (theme: ThemeId) => void;
+    chooseProject: () => void; onOpenSsh: () => void; onOpenSnippets: () => void; theme: ThemeId; setTheme: (theme: ThemeId) => void;
     runSnippet: () => void; stopSnippet: () => void; keybindings: Keybindings; onOpenSettings: () => void;
 }) {
     const [themeMenuOpen, setThemeMenuOpen] = useState(false);
@@ -46,6 +46,9 @@ export function AppToolbar({activeTab, recentProjects, onRemoveRecent, openProje
                     <Server size={15}/> {activeTab.ssh ? (activeTab.ssh.label || activeTab.ssh.host) : "SSH"}
                 </button>
             </div>
+            <button type="button" className="secondary snippets-toolbar-button" onClick={onOpenSnippets} title="Saved snippets">
+                <BookOpen size={15}/> Snippets
+            </button>
             <div className="theme-picker-wrap" ref={themePickerRef}>
                 <button className="theme-picker" type="button" title="Change editor and app theme"
                     aria-label={`Theme: ${selectedTheme.label}`} aria-haspopup="menu" aria-expanded={themeMenuOpen}
