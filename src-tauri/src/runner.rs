@@ -91,14 +91,9 @@ fn payload(worker: &str, code: &str) -> Vec<u8> {
     // can make PHP reject the worker before it emits a response.
     let worker = worker.strip_prefix("<?php").expect("embedded worker starts with a PHP tag");
     // Inline local dependencies so the same entry points also run over SSH.
-    let mut worker = worker.to_owned();
-    for (name, source) in [
-        ("DdHalt.php", include_str!("../../worker/DdHalt.php")),
-        ("worker-common.php", include_str!("../../worker/worker-common.php")),
-    ] {
-        let body = source.split_once("declare(strict_types=1);").expect("strict PHP helper").1;
-        worker = worker.replace(&format!("require_once __DIR__.'/{name}';"), body);
-    }
+    let helper = include_str!("../../worker/worker-common.php");
+    let body = helper.split_once("declare(strict_types=1);").expect("strict PHP helper").1;
+    let worker = worker.replace("require_once __DIR__.'/worker-common.php';", body);
     format!("{}\n{}{}\n", worker.len(), worker, serde_json::json!({"code":code})).into_bytes()
 }
 fn parse_response(output: Vec<u8>) -> Result<RunResponse, String> {
