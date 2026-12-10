@@ -34,6 +34,7 @@ export function useSnippetRunner(tabs: Tab[], activeTab: Tab, phpPath: string, r
             if (record.cancelled) throw new Error("Execution stopped.");
             const response = await invoke<RunResult>("run_snippet", {
                 runId: record.id, projectPath: tab.project || null, phpPath: phpPath || null,
+                docker: tab.docker ?? null,
                 ssh: tab.ssh ? {host: tab.ssh.host, port: tab.ssh.port, user: tab.ssh.user,
                     auth_method: tab.ssh.authMethod ?? "key", password: tab.ssh.authMethod === "password" ? sshPassword(tab.ssh) : undefined,
                     app_folder: tab.ssh.appFolder, private_key: tab.ssh.privateKey || null, php_path: tab.ssh.phpPath || null} : null,

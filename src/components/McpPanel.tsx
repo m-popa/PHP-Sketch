@@ -24,7 +24,7 @@ export function McpPanel(props: Props) {
         let timer: ReturnType<typeof setTimeout>;
         async function sync() {
             const {tab, phpPath, blocked} = latest.current;
-            const context = tab.ssh ? null : {project: tab.project, phpPath};
+            const context = (tab.ssh || tab.docker) ? null : {project: tab.project, phpPath};
             try {
                 const drafts = await invoke<Pick<Tab, "code" | "project" | "phpPath">[]>("mcp_sync", {context, acceptDrafts: !blocked && context !== null});
                 if (!stopped && context) {
@@ -58,7 +58,7 @@ export function McpPanel(props: Props) {
 
     async function share() {
         const {tab, phpPath} = latest.current;
-        if (!tab.result || tab.ssh) return;
+        if (!tab.result || tab.ssh || tab.docker) return;
         const {success, meta} = tab.result;
         try {
             await invoke("mcp_sync", {
@@ -87,7 +87,7 @@ export function McpPanel(props: Props) {
             </button>
             {socket && <>
                 <label>Socket path <input readOnly value={socket} onFocus={event => event.target.select()}/></label>
-                <button type="button" className="secondary" disabled={!props.tab.result || Boolean(props.tab.ssh)} onClick={share}>
+                <button type="button" className="secondary" disabled={!props.tab.result || Boolean(props.tab.ssh || props.tab.docker)} onClick={share}>
                     Share run summary
                 </button>
                 <p>Shares run status and query timings. Code, result values, SQL, and bindings stay in the app.</p>

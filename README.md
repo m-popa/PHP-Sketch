@@ -46,6 +46,25 @@ the session cache after changing code or schema.
 
 Snippets run with the PHP process’s permissions in the selected environment. Use trusted code and take care when connecting to production.
 
+## Docker Compose
+
+Open the local folder containing your Compose project, then click **Docker**
+above the editor. For Laravel Sail, start with service `laravel.test`, project
+folder `/var/www/html`, and executable `php`. Use **Test Connection** to check
+the container's PHP and Laravel files, then select **Use Docker**.
+
+On a standalone PHP tab, click **Docker** and select the Compose folder in the
+dialog. Snippets use the service's PHP without booting Laravel.
+
+For containers started outside Compose, choose **Running container** and enter
+its name and working folder. On a standalone tab, enable **Boot Laravel from
+the container folder** if the folder contains a Laravel app.
+
+Keep the selected service or container running. Laravel Lab stays on macOS and runs snippets
+and result pagination inside the selected service. The tab remembers its Docker
+settings. Use **Use local PHP** in the Docker dialog to switch back. Project
+indexing and MCP do not currently use the container runtime.
+
 ## Agent integration (MCP)
 
 Open **Settings → MCP** in Laravel Lab and enable it for the current session. Copy the socket
@@ -91,6 +110,10 @@ npm run tauri dev
 | `npm run build` | Build the frontend |
 | `npm run tauri build` | Build the desktop bundle in `src-tauri/target/release/bundle/` |
 | `npm run icons:generate` | Regenerate desktop icons from `app-icon.png` |
+
+The macOS build ad hoc signs the app while bundling it into the DMG. Browser
+downloads may still require approval in macOS Privacy & Security because the
+app is not notarized.
 
 ## License
 

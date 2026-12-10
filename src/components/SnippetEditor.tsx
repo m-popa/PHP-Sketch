@@ -18,9 +18,9 @@ export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, phpE
     const [schemas, setSchemas] = useState<Record<string, LaravelProjectMetadata | null>>({});
     const [readingSchema, setReadingSchema] = useState(false);
     const [schemaError, setSchemaError] = useState<{project: string; message: string}>();
-    const project = activeTab.ssh ? "" : activeTab.project;
+    const project = (activeTab.ssh || activeTab.docker) ? "" : activeTab.project;
     const laravelContext = useRef(false);
-    laravelContext.current = Boolean(activeTab.project || activeTab.ssh);
+    laravelContext.current = Boolean(activeTab.project || activeTab.ssh || activeTab.docker?.laravel);
     const index = project ? indexes[project] : undefined;
     const schema = project ? schemas[project] : undefined;
     const completionData = useRef({index, metadata: schema ?? undefined});
@@ -63,7 +63,7 @@ export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, phpE
                     <Braces size={15}/> {tabTitle(activeTab)}
                     {activeTab.ssh
                         ? <span className="ssh-badge">SSH</span>
-                        : <span className="local-badge">LOCAL</span>}
+                        : <span className="local-badge">{activeTab.docker ? "DOCKER" : "LOCAL"}</span>}
                 </span>
                 <div className="editor-runtime-actions">
                     {project && <button type="button" className="php-runtime-trigger" onClick={indexProject}

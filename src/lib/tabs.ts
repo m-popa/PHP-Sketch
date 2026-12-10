@@ -20,7 +20,7 @@ export function createTab(phpPath: string | null = null): Tab {
 
 export function tabTitle(tab: Tab): string {
     if (tab.ssh) return tab.ssh.label || tab.ssh.host;
-    if (!tab.project) return "Standalone PHP";
+    if (!tab.project) return tab.docker?.service || "Standalone PHP";
     const parts = tab.project.split(/[\\/]/).filter(Boolean);
     return parts[parts.length - 1] || tab.project;
 }

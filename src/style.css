@@ -1698,3 +1698,14 @@ a.update-release-link:hover { text-decoration: underline; }
 }
 
 .rv-datetime-type { color: var(--text-secondary); font-size: 11px; }
+
+.docker-modal {
+    width: min(500px, 92vw);
+    height: auto;
+    min-height: 0;
+}
+
+.docker-modal p { margin: 0; }
+.docker-modal .modal-actions { flex-wrap: wrap; justify-content: flex-end; }
+.docker-modal .docker-laravel-toggle { flex-direction: row; align-items: center; gap: 8px; }
+.docker-modal .docker-laravel-toggle input { margin: 0; accent-color: var(--accent); }

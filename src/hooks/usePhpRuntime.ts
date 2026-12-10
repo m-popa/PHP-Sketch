@@ -17,14 +17,14 @@ export function usePhpRuntime(tab: Tab) {
     const [state, setState] = useState<{key: string; runtime?: PhpRuntime; error?: string}>({key: ""});
     const inherited = tab.project ? projects[tab.project] ?? "" : standalone;
     const phpPath = tab.phpPath ?? inherited;
-    const key = JSON.stringify([tab.id, tab.project, phpPath, Boolean(tab.ssh), revision]);
+    const key = JSON.stringify([tab.id, tab.project, phpPath, Boolean(tab.ssh || tab.docker), revision]);
     const latestKey = useRef(key);
     latestKey.current = key;
     const request = useRef(0);
     useEffect(() => { localStorage.setItem("project-php-paths", JSON.stringify(projects)); }, [projects]);
     useEffect(() => { localStorage.setItem("standalone-php-path", standalone); }, [standalone]);
     useEffect(() => {
-        if (tab.ssh) return;
+        if (tab.ssh || tab.docker) return;
         let cancelled = false;
         const attempt = ++request.current;
         invoke<PhpRuntime>("resolve_php_runtime", {projectPath: tab.project || null, phpPath: phpPath || null})
