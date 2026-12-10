@@ -14,7 +14,11 @@ function restoreTab(value: unknown): Tab | null {
             ssh = candidate as unknown as NonNullable<Tab["ssh"]>;
         } else return null;
     } else if (value.ssh !== null) return null;
-    return {...createTab(value.phpPath), id: value.id, code: value.code, project: value.project, ssh,
+    const candidate = value.docker;
+    const docker = !ssh && isRecord(candidate) && (value.project || candidate.mode === "container" || typeof candidate.composeFolder === "string") && typeof candidate.service === "string"
+        && typeof candidate.workdir === "string" && typeof candidate.phpPath === "string"
+        ? {mode: candidate.mode === "container" ? "container" as const : "compose" as const, laravel: candidate.laravel === true, composeFolder: typeof candidate.composeFolder === "string" ? candidate.composeFolder : undefined, service: candidate.service, workdir: candidate.workdir, phpPath: candidate.phpPath} : undefined;
+    return {...createTab(value.phpPath), id: value.id, code: value.code, project: value.project, ssh, docker,
         error: value.busy ? "The previous execution was interrupted. Run again when ready." : ""};
 }
 export function freshSession(): Session {
@@ -32,6 +36,6 @@ export function parseSession(raw: string): Session {
     return {tabs: valid, activeTabId: valid.some(tab => tab.id === value.activeTabId) ? value.activeTabId as string : valid[0].id, closedTabs: (closedTabs as Tab[]).slice(-10)};
 }
 export function serializeSession(session: Session): string {
-    const save = ({id, project, phpPath, ssh, code, busy}: Tab) => ({id, project, phpPath, ssh, code, busy});
+    const save = ({id, project, phpPath, ssh, docker, code, busy}: Tab) => ({id, project, phpPath, ssh, docker, code, busy});
     return JSON.stringify({version: 1, tabs: session.tabs.map(save), activeTabId: session.activeTabId, closedTabs: session.closedTabs.slice(-10).map(save)});
 }

@@ -11,7 +11,7 @@ export function tabsReducer(state: Session, action: Action): Session {
         case "select": return state.tabs.some(t => t.id === action.id) ? {...state, activeTabId: action.id} : state;
         case "update": return {...state, tabs: state.tabs.map(tab => {
             if (tab.id !== action.id || (action.expectedRunId && tab.runId !== action.expectedRunId)) return tab;
-            const changedContext = (["project", "phpPath", "ssh"] as const).some(key => key in action.patch && action.patch[key] !== tab[key]);
+            const changedContext = (["project", "phpPath", "ssh", "docker"] as const).some(key => key in action.patch && action.patch[key] !== tab[key]);
             return {...tab, ...action.patch, ...(changedContext ? {runId: null, busy: false, result: null, error: ""} : {})};
         })};
         case "reopen": {

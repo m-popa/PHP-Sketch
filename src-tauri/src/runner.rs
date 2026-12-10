@@ -21,6 +21,70 @@ pub struct SshConfig {
     auth_method: Option<String>, password: Option<String>,
     private_key: Option<String>, php_path: Option<String>,
 }
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockerConfig {
+    mode: Option<String>,
+    laravel: Option<bool>,
+    compose_folder: Option<String>,
+    service: String,
+    workdir: String,
+    php_path: String,
+}
+
+fn docker_command(project: Option<String>, docker: &DockerConfig) -> Result<Command, String> {
+    if docker.service.is_empty() || docker.service.starts_with('-')
+        || !docker.service.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c)) {
+        return Err("Enter a valid Compose service or container name.".into());
+    }
+    if !docker.workdir.starts_with('/') || docker.php_path.trim().is_empty() || docker.php_path.starts_with('-') {
+        return Err("Enter an absolute container project path and a PHP executable.".into());
+    }
+    let binary = ["/opt/homebrew/bin/docker", "/usr/local/bin/docker"]
+        .into_iter().find(|candidate| std::path::Path::new(candidate).is_file()).unwrap_or("docker");
+    let mut cmd = Command::new(binary);
+    if docker.mode.as_deref() == Some("container") {
+        cmd.args(["exec", "-i", "--workdir", &docker.workdir, &docker.service]);
+    } else {
+        let project = project.filter(|path| !path.trim().is_empty())
+            .or_else(|| docker.compose_folder.clone().filter(|path| !path.trim().is_empty()))
+            .ok_or("Select the local Compose project folder first.")?;
+        let project = PathBuf::from(project).canonicalize().map_err(|error| format!("Cannot open Compose project: {error}"))?;
+        cmd.current_dir(project).args(["compose", "exec", "-T", "--workdir", &docker.workdir, &docker.service]);
+    }
+    Ok(cmd)
+}
+
+#[tauri::command]
+pub async fn test_docker_connection(project_path: String, docker: DockerConfig) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let laravel = !project_path.trim().is_empty() || docker.laravel == Some(true);
+        let mut cmd = docker_command(Some(project_path), &docker)?;
+        let probe = if laravel { "foreach (['artisan', 'vendor/autoload.php', 'bootstrap/app.php'] as $file) { if (!is_file($file)) { fwrite(STDERR, 'Missing ' . $file . ' in container project folder'); exit(1); } } echo PHP_VERSION, PHP_EOL;" } else { "echo PHP_VERSION, PHP_EOL;" };
+        cmd.args([&docker.php_path, "-r", probe]);
+        let output = execution::execute(cmd, vec![], Arc::new(AtomicBool::new(false)), execution::TIMEOUT)?;
+        Ok(String::from_utf8_lossy(&output).trim().to_owned())
+    }).await.map_err(|error| error.to_string())?
+}
+
+fn container(project: Option<String>, docker: DockerConfig, code: &str, token: Arc<AtomicBool>) -> Result<RunResponse, String> {
+    let laravel = project.as_ref().is_some_and(|path| !path.trim().is_empty()) || docker.laravel == Some(true);
+    let mut cmd = docker_command(project, &docker)?;
+    // Bound the container process even if the Docker CLI disconnects.
+    const WATCHDOG: &str = r#"exec 3<&0
+"$@" <&3 & worker=$!
+(sleep 30; kill -KILL "$worker" 2>/dev/null) </dev/null >/dev/null 2>&1 & guard=$!
+trap 'kill "$worker" "$guard" 2>/dev/null' HUP INT TERM
+wait "$worker"; result=$?
+kill "$guard" 2>/dev/null
+wait "$guard" 2>/dev/null
+exit "$result""#;
+    cmd.args(["sh", "-c", WATCHDOG, "laravel-lab", &docker.php_path, "-d", "display_errors=stderr",
+        "-d", "memory_limit=256M", "-d", "max_execution_time=30", "-r", BOOTSTRAP, "--", &docker.workdir]);
+    let worker = if laravel { LARAVEL_WORKER } else { PHP_WORKER };
+    parse_response(execution::execute(cmd, payload(worker, code), token, execution::TIMEOUT)?)
+}
+
 fn shell_escape(s: &str) -> String { format!("'{}'", s.replace('\'', "'\\''")) }
 fn payload(worker: &str, code: &str) -> Vec<u8> {
     // eval starts in PHP mode. A closing and reopening tag before declare(strict_types)
@@ -115,11 +179,16 @@ fn local(project: Option<String>, selected_php: Option<String>, code: &str, toke
     Ok(response)
 }
 #[tauri::command]
-pub async fn run_snippet(run_id: String, project_path: Option<String>, php_path: Option<String>, ssh: Option<SshConfig>, code: String, runs: tauri::State<'_, Runs>) -> Result<RunResponse, String> {
+pub async fn run_snippet(run_id: String, project_path: Option<String>, php_path: Option<String>, ssh: Option<SshConfig>, docker: Option<DockerConfig>, code: String, runs: tauri::State<'_, Runs>) -> Result<RunResponse, String> {
     let token = runs.0.lock().map_err(|e| e.to_string())?.get(&run_id).cloned().ok_or("Run was not prepared")?;
     tauri::async_runtime::spawn_blocking(move || {
         if code.len() > 1024 * 1024 { return Err("Snippet exceeds the 1 MiB limit.".into()); }
-        if let Some(ssh) = ssh { remote(ssh, &code, token) } else { local(project_path, php_path, &code, token) }
+        match (ssh, docker) {
+            (Some(ssh), None) => remote(ssh, &code, token),
+            (None, Some(docker)) => container(project_path, docker, &code, token),
+            (None, None) => local(project_path, php_path, &code, token),
+            _ => Err("Choose one execution target per tab.".into()),
+        }
     }).await.map_err(|e| e.to_string())?
 }
 

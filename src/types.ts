@@ -25,11 +25,14 @@ export type RunResult = {
     meta?: RunMeta;
 };
 
+export type DockerConfig = {mode?: "compose" | "container"; laravel?: boolean; composeFolder?: string; service: string; workdir: string; phpPath: string};
+
 export type Tab = {
     id: string;
     project: string;
     phpPath: string | null;
     ssh: SshConnection | null;
+    docker?: DockerConfig;
     code: string;
     result: RunResult | null;
     busy: boolean;

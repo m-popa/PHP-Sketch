@@ -1,6 +1,6 @@
 [package]
 name = "laravel-lab"
-version = "0.3.0"
+version = "0.4.0"
 description = "A local Laravel developer workbench"
 authors = ["Laravel Lab contributors"]
 edition = "2021"
