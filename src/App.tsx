@@ -29,7 +29,7 @@ export default function App() {
     const [mcpContainer, setMcpContainer] = useState<HTMLDivElement | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [snippetsOpen, setSnippetsOpen] = useState(false);
-    const {updateOpen, setUpdateOpen, updateStatus, checkForUpdates} = useReleaseCheck();
+    const {updateOpen, closeUpdate, updateStatus, checkForUpdates, installUpdate} = useReleaseCheck();
     const php = usePhpRuntime(activeTab);
     const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
     const openProjectPath = (path: string) => {
@@ -116,7 +116,8 @@ export default function App() {
                 />
             )}
 
-            {updateOpen && <UpdateModal updateStatus={updateStatus} onClose={() => setUpdateOpen(false)}/>}
+            {updateOpen && <UpdateModal updateStatus={updateStatus} onClose={closeUpdate}
+                onInstall={installUpdate} runInProgress={tabs.some(tab => tab.busy)}/>}
             {snippetsOpen && <SnippetLibraryModal currentCode={activeTab.code}
                 onInsert={code => updateTab(activeTab.id, {code})} onClose={() => setSnippetsOpen(false)}/>}
         </main>

@@ -1,6 +1,6 @@
 [package]
 name = "laravel-lab"
-version = "0.4.0"
+version = "0.5.0"
 description = "A local Laravel developer workbench"
 authors = ["Laravel Lab contributors"]
 edition = "2021"
@@ -16,6 +16,8 @@ tauri-build = { version = "2", features = [] }
 libc = "0.2"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
