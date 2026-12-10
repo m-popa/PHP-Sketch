@@ -2,141 +2,125 @@
 
 declare(strict_types=1);
 
-function normalize(mixed $v, int $depth = 0, bool &$partial = false): mixed
+const LARAVEL_LAB_MAX_DEPTH = 8;
+const LARAVEL_LAB_MAX_ITEMS = 100;
+const LARAVEL_LAB_MAX_OUTPUT = 1024 * 1024;
+
+function normalize(mixed $value, int $depth = 0, bool &$partial = false): mixed
 {
-    if ($depth > 8) {
+    if ($depth > LARAVEL_LAB_MAX_DEPTH) {
         $partial = true;
         return '[Maximum depth reached]';
     }
-    
-    if (is_string($v) && strlen($v) > 1024 * 1024) {
+
+    if (is_string($value) && strlen($value) > LARAVEL_LAB_MAX_OUTPUT) {
         $partial = true;
-        return substr($v, 0, 1024 * 1024).'[truncated]';
+        return substr($value, 0, LARAVEL_LAB_MAX_OUTPUT).'[truncated]';
     }
 
-    if ($v === null || is_scalar($v)) {
-        return $v;
+    if ($value === null || is_scalar($value)) {
+        return $value;
     }
-    
-    if ($v instanceof UnitEnum) {
-        $case = ['__enum' => $v::class, 'case' => $v->name];
-        if ($v instanceof BackedEnum) {
-            $case['value'] = normalize($v->value, $depth, $partial);
+
+    if ($value instanceof UnitEnum) {
+        $case = ['__enum' => $value::class, 'case' => $value->name];
+        if ($value instanceof BackedEnum) {
+            $case['value'] = normalize($value->value, $depth, $partial);
         }
         return $case;
     }
 
-    if ($v instanceof DateTimeInterface) {
-        $format = $v->format('u') === '000000' ? 'Y-m-d H:i:s' : 'Y-m-d H:i:s.u';
+    if ($value instanceof DateTimeInterface) {
+        $format = $value->format('u') === '000000' ? 'Y-m-d H:i:s' : 'Y-m-d H:i:s.u';
         return [
-            '__datetime' => $v::class,
-            'timestamp' => $v->format('U'),
-            'value' => $v->format($format),
-            'timezone' => $v->format('P'),
+            '__datetime' => $value::class,
+            'timestamp' => $value->format('U'),
+            'value' => $value->format($format),
+            'timezone' => $value->format('P'),
         ];
     }
-    
-    if ($v instanceof Illuminate\Database\Eloquent\Model) {
-        $attributes = $v->attributesToArray();
-        $hidden = array_values(array_intersect(array_keys($v->getAttributes()), $v->getHidden()));
-        foreach ($hidden as $key) {
-            if (!array_key_exists($key, $attributes)) {
-                $attributes[$key] = $v->getAttribute($key);
-            }
-        }
-        $data = [
-            '__model' => $v::class,
-            'attributes' => normalize($attributes, $depth + 1, $partial),
-            'hidden_attributes' => $hidden,
-        ];
-        
-        $relations = $v->getRelations();
-        if ($relations !== []) {
-            $data['relations'] = normalize($relations, $depth + 1, $partial);
-        }
-        
-        return $data;
+
+    if ($value instanceof \Illuminate\Database\Eloquent\Model) {
+        return normalizeModel($value, $depth, $partial);
     }
-    
-    if ($v instanceof Illuminate\Support\Collection) {
-        $partial = $partial || $v->count() > 100;
+
+    if ($value instanceof \Illuminate\Support\Collection) {
+        $count = $value->count();
+        $partial = $partial || $count > LARAVEL_LAB_MAX_ITEMS;
         return [
-            '__collection' => $v::class,
-            'count' => $v->count(),
-            'items' => normalize($v->take(100)->all(), $depth + 1, $partial),
+            '__collection' => $value::class,
+            'count' => $count,
+            'items' => normalize($value->take(LARAVEL_LAB_MAX_ITEMS)->all(), $depth + 1, $partial),
         ];
     }
-    
-    if (is_array($v)) {
-        $partial = $partial || count($v) > 100;
-        $items = [];
-        foreach ($v as $key => $item) {
-            $items[$key] = normalize($item, $depth + 1, $partial);
-            if (count($items) === 100) {
-                break;
-            }
-        }
-        return $items;
+
+    if (is_array($value)) {
+        return normalizeArray($value, $depth, $partial);
     }
-    
-    if ($v instanceof Throwable) {
-        return ['class' => $v::class, 'message' => $v->getMessage()];
+
+    if ($value instanceof Throwable) {
+        return ['class' => $value::class, 'message' => $value->getMessage()];
     }
-    
-    if ($v instanceof JsonSerializable || $v instanceof Illuminate\Contracts\Support\Arrayable) {
+
+    if ($value instanceof JsonSerializable || $value instanceof Illuminate\Contracts\Support\Arrayable) {
         try {
-            $data = $v instanceof JsonSerializable ? $v->jsonSerialize() : $v->toArray();
+            $data = $value instanceof JsonSerializable ? $value->jsonSerialize() : $value->toArray();
             return normalize($data, $depth + 1, $partial);
         } catch (Throwable $e) {
-            return ['class' => get_debug_type($v), 'error' => 'Could not serialize value: '.$e->getMessage()];
+            return ['class' => get_debug_type($value), 'error' => 'Could not serialize value: '.$e->getMessage()];
         }
     }
 
     $description = null;
-    if ($v instanceof Stringable) {
+    if ($value instanceof Stringable) {
         try {
-            $description = (string) $v;
+            $description = (string) $value;
         } catch (Throwable $e) {
-            return ['class' => get_debug_type($v), 'error' => '__toString() failed: '.$e->getMessage()];
+            return ['class' => get_debug_type($value), 'error' => '__toString() failed: '.$e->getMessage()];
         }
     }
-    return ['class' => get_debug_type($v), 'description' => $description];
+    return ['class' => get_debug_type($value), 'description' => $description];
+}
+
+function normalizeModel(\Illuminate\Database\Eloquent\Model $model, int $depth, bool &$partial): array
+{
+    $attributes = $model->attributesToArray();
+    $hidden = array_values(array_intersect(array_keys($model->getAttributes()), $model->getHidden()));
+    foreach ($hidden as $key) {
+        if (!array_key_exists($key, $attributes)) {
+            $attributes[$key] = $model->getAttribute($key);
+        }
+    }
+
+    $result = [
+        '__model' => $model::class,
+        'attributes' => normalize($attributes, $depth + 1, $partial),
+        'hidden_attributes' => $hidden,
+    ];
+    $relations = $model->getRelations();
+    if ($relations !== []) {
+        $result['relations'] = normalize($relations, $depth + 1, $partial);
+    }
+
+    return $result;
+}
+
+function normalizeArray(array $values, int $depth, bool &$partial): array
+{
+    $partial = $partial || count($values) > LARAVEL_LAB_MAX_ITEMS;
+    $items = [];
+    foreach ($values as $key => $value) {
+        $items[$key] = normalize($value, $depth + 1, $partial);
+        if (count($items) === LARAVEL_LAB_MAX_ITEMS) {
+            break;
+        }
+    }
+    return $items;
 }
 
 function prepare(string $code): string
 {
-    $code = preg_replace(['/^\xEF\xBB\xBF/', '/^\s*<\?(?:php)?\s*/i', '/\s*\?>\s*$/'], '', $code) ?? $code;
-    if (stripos($code, 'dd') === false) {
-        return $code;
-    }
-
-    $tokens = PhpToken::tokenize('<?php '.$code);
-    $prepared = '';
-    $previous = null;
-    $beforePrevious = null;
-    foreach ($tokens as $index => $token) {
-        if ($index === 0) {
-            continue;
-        }
-        $text = $token->text;
-        if ($token->is([T_STRING, T_NAME_FULLY_QUALIFIED]) && strtolower(ltrim($text, '\\')) === 'dd'
-            && !$previous?->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NEW, T_ATTRIBUTE])
-            && !($previous?->text === '&' && $beforePrevious?->id === T_FUNCTION)) {
-            $next = $index + 1;
-            while (isset($tokens[$next]) && $tokens[$next]->isIgnorable()) {
-                ++$next;
-            }
-            if (($tokens[$next]->text ?? '') === '(') {
-                $text = '\\__dd';
-            }
-        }
-        $prepared .= $text;
-        if (!$token->isIgnorable()) {
-            $beforePrevious = $previous;
-            $previous = $token;
-        }
-    }
-    return $prepared;
+    return preg_replace(['/^\xEF\xBB\xBF/', '/^\s*<\?(?:php)?\s*/i', '/\s*\?>\s*$/'], '', $code) ?? $code;
 }
 
 function send(mixed $stream, array $data): void
@@ -154,7 +138,7 @@ function send(mixed $stream, array $data): void
 function runInScope(string $__code, array &$__scope): mixed
 {
     extract($__scope, EXTR_SKIP | EXTR_REFS);
-    
+
     try {
         return eval($__code);
     } finally {
@@ -166,10 +150,60 @@ function runInScope(string $__code, array &$__scope): mixed
     }
 }
 
+function workerError(Throwable $error, bool $isSnippet = false): array
+{
+    $file = $error->getFile();
+    return [
+        'class' => $error::class,
+        'message' => $error->getMessage(),
+        'file' => $isSnippet && str_contains($file, "eval()'d code") ? 'Snippet' : $file,
+        'line' => $error->getLine(),
+    ];
+}
+
+function executeWorkerRequest(string $code, callable $execute, ?callable $metadata): array
+{
+    $bufferLevel = ob_get_level();
+    $start = microtime(true);
+    $output = '';
+    $outputTruncated = false;
+    ob_start(static function (string $chunk) use (&$output, &$outputTruncated): string {
+        $remaining = max(0, LARAVEL_LAB_MAX_OUTPUT - strlen($output));
+        if (strlen($chunk) > $remaining) {
+            $outputTruncated = true;
+        }
+        $output .= substr($chunk, 0, $remaining);
+        return '';
+    }, 8192);
+
+    $partial = false;
+    try {
+        $value = $execute(prepare($code));
+        $response = ['success' => true, 'result' => normalize($value, 0, $partial)];
+    } catch (Throwable $error) {
+        $response = ['success' => false, 'error' => workerError($error, isSnippet: true)];
+    } finally {
+        while (ob_get_level() > $bufferLevel) {
+            if (!ob_end_flush()) {
+                break;
+            }
+        }
+    }
+
+    $response['output'] = $output;
+    $response['meta'] = [
+        'result_partial' => $partial,
+        'output_truncated' => $outputTruncated,
+        'time_ms' => round((microtime(true) - $start) * 1000, 1),
+    ];
+    if ($metadata !== null) {
+        $response['meta'] += $metadata();
+    }
+    return $response;
+}
+
 function serveWorker(callable $execute, ?callable $metadata = null): void
 {
-    $baseLevel = ob_get_level();
-
     send(STDOUT, ['ready' => true]);
 
     while (($line = fgets(STDIN)) !== false) {
@@ -185,47 +219,6 @@ function serveWorker(callable $execute, ?callable $metadata = null): void
             continue;
         }
 
-        $start = microtime(true);
-        $captured = '';
-        $outputTruncated = false;
-        ob_start(static function (string $chunk) use (&$captured, &$outputTruncated): string {
-            $remaining = max(0, 1024 * 1024 - strlen($captured));
-            if (strlen($chunk) > $remaining) { $outputTruncated = true; }
-            $captured .= substr($chunk, 0, $remaining);
-            return '';
-        }, 8192);
-
-        $partial = false;
-        try {
-            $response = ['success' => true, 'result' => normalize($execute(prepare($code)), 0, $partial)];
-        } catch (DdHalt) {
-            $response = ['success' => true, 'result' => null];
-        } catch (Throwable $e) {
-            $response = [
-                'success' => false,
-                'error' => [
-                    'class' => $e::class,
-                    'message' => $e->getMessage(),
-                    'file' => str_contains($e->getFile(), "eval()'d code") ? 'Snippet' : $e->getFile(),
-                    'line' => $e->getLine(),
-                ],
-            ];
-        }
-
-        while (ob_get_level() > $baseLevel) {
-            ob_end_flush();
-        }
-
-        $response['output'] = $captured;
-        $response['meta'] = [
-            'result_partial' => $partial,
-            'output_truncated' => $outputTruncated,
-            'time_ms' => round((microtime(true) - $start) * 1000, 1),
-        ];
-
-        if ($metadata !== null) {
-            $response['meta'] += $metadata();
-        }
-        send(STDOUT, $response);
+        send(STDOUT, executeWorkerRequest($code, $execute, $metadata));
     }
 }

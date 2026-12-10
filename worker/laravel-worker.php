@@ -2,44 +2,52 @@
 
 declare(strict_types=1);
 
-use Psy\CodeCleaner;
 use Illuminate\Contracts\Console\Kernel;
-use Symfony\Component\VarDumper\VarDumper;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\QueryExecuted;
-use Symfony\Component\VarDumper\Dumper\CliDumper;
+use Psy\CodeCleaner;
+use Psy\CodeCleaner\NoReturnValue;
 use Symfony\Component\VarDumper\Cloner\VarCloner;
+use Symfony\Component\VarDumper\Dumper\CliDumper;
+use Symfony\Component\VarDumper\VarDumper;
 
-require_once __DIR__.'/DdHalt.php';
 require_once __DIR__.'/worker-common.php';
 
-try {
-    $project = realpath($argv[1] ?? '');
+const LARAVEL_LAB_PAGE_SIZE = 50;
+const LARAVEL_LAB_PAGE_PREFIX = '@laravel-lab-page ';
+const LARAVEL_LAB_MAX_QUERIES = 250;
+
+function requireLaravelProject(string $directory): string
+{
+    $project = realpath($directory);
     if ($project === false) {
         throw new RuntimeException('The selected Laravel project directory does not exist.');
     }
-    foreach ([
+
+    $requiredFiles = [
         'artisan' => 'This directory does not contain artisan.',
         'vendor/autoload.php' => 'Laravel dependencies are missing. Run composer install in the project.',
         'bootstrap/app.php' => 'This project is missing bootstrap/app.php.',
-    ] as $file => $message) {
+    ];
+    foreach ($requiredFiles as $file => $message) {
         if (!is_file($project.'/'.$file)) {
             throw new RuntimeException($message);
         }
     }
 
+    return $project;
+}
+
+try {
+    $project = requireLaravelProject($argv[1] ?? '');
     require $project.'/vendor/autoload.php';
     $app = require $project.'/bootstrap/app.php';
     if (!is_object($app) || !method_exists($app, 'make')) {
         throw new RuntimeException('bootstrap/app.php did not return a Laravel application.');
     }
     $app->make(Kernel::class)->bootstrap();
-} catch (Throwable $e) {
-    send(STDOUT, ['ready' => false, 'error' => [
-        'class' => $e::class,
-        'message' => $e->getMessage(),
-        'file' => $e->getFile(),
-        'line' => $e->getLine(),
-    ]]);
+} catch (Throwable $error) {
+    send(STDOUT, ['ready' => false, 'error' => workerError($error)]);
     exit(1);
 }
 
@@ -48,53 +56,47 @@ spl_autoload_register(static function (string $class): void {
     if (str_contains($class, '\\')) {
         return;
     }
-    
-    foreach (['App\\Models\\', 'App\\'] as $ns) {
-        if (class_exists($ns.$class)) {
-            class_alias($ns.$class, $class);
-            
+
+    foreach (['App\\Models\\', 'App\\'] as $namespace) {
+        $qualifiedClass = $namespace.$class;
+        if (class_exists($qualifiedClass)) {
+            class_alias($qualifiedClass, $class);
             return;
         }
     }
 });
 
-// dump() prints plain text; dd() halts the snippet instead of exit()-ing the worker.
-VarDumper::setHandler(static function (mixed $var): void {
+// Capture VarDumper output as plain text in the result pane.
+VarDumper::setHandler(static function (mixed $value): void {
     static $dumper, $cloner;
     if ($dumper === null) {
         $dumper = new CliDumper();
         $dumper->setColors(false);
         $cloner = new VarCloner();
     }
-    echo $dumper->dump($cloner->cloneVar($var), true);
+    echo $dumper->dump($cloner->cloneVar($value), true);
 });
-
-/** @noinspection PhpUnused */
-function __dd(mixed ...$vars): never
-{
-    foreach ($vars as $var) {
-        VarDumper::dump($var);
-    }
-    
-    throw new DdHalt();
-}
 
 $queries = [];
 $queriesOmitted = 0;
 try {
-    $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $q) use (&$queries, &$queriesOmitted): void {
-        if (count($queries) >= 250) {
+    $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $query) use (&$queries, &$queriesOmitted): void {
+        if (count($queries) >= LARAVEL_LAB_MAX_QUERIES) {
             $queriesOmitted++;
             return;
         }
-        $queries[] = ['sql' => $q->sql, 'bindings' => $q->bindings, 'time_ms' => round($q->time, 2)];
+        $queries[] = [
+            'sql' => $query->sql,
+            'bindings' => $query->bindings,
+            'time_ms' => round($query->time, 2),
+        ];
     });
 } catch (Throwable) {
     // Query logging is optional for Laravel applications with a custom event setup.
 }
 
 // Keep only portable predicates. Each page boots the project and applies its model scopes.
-function browseModels(Illuminate\Database\Eloquent\Builder $builder, mixed $after = null): array
+function browseModels(Builder $builder, mixed $after = null): array
 {
     $model = $builder->getModel();
     $base = $builder->getQuery();
@@ -119,11 +121,19 @@ function browseModels(Illuminate\Database\Eloquent\Builder $builder, mixed $afte
     if ($after !== null) {
         $fresh->where($key, '>', $after);
     }
-    $rows = $fresh->reorder($key)->limit(51)->get();
-    $items = $rows->take(50)->values();
-    $cursor = $rows->count() > 50 ? base64_encode(json_encode([
-        $model::class, $model->getConnectionName(), $model->getTable(), $filters, $items->last()->getKey(),
-    ], JSON_THROW_ON_ERROR)) : null;
+    $rows = $fresh->reorder($key)->limit(LARAVEL_LAB_PAGE_SIZE + 1)->get();
+    $items = $rows->take(LARAVEL_LAB_PAGE_SIZE)->values();
+    if ($rows->count() <= LARAVEL_LAB_PAGE_SIZE) {
+        return [$items, null];
+    }
+
+    $cursor = base64_encode(json_encode([
+        $model::class,
+        $model->getConnectionName(),
+        $model->getTable(),
+        $filters,
+        $items->last()->getKey(),
+    ], JSON_THROW_ON_ERROR));
     return [$items, $cursor];
 }
 
@@ -143,8 +153,8 @@ serveWorker(static function (string $code) use (&$scope, &$queries, &$queriesOmi
     $queries = [];
     $queriesOmitted = 0;
     $cursor = null;
-    if (str_starts_with($code, "@laravel-lab-page ")) {
-        [$items, $cursor] = nextModelPage(substr($code, strlen("@laravel-lab-page ")));
+    if (str_starts_with($code, LARAVEL_LAB_PAGE_PREFIX)) {
+        [$items, $cursor] = nextModelPage(substr($code, strlen(LARAVEL_LAB_PAGE_PREFIX)));
         return $items;
     }
     try {
@@ -153,11 +163,11 @@ serveWorker(static function (string $code) use (&$scope, &$queries, &$queriesOmi
         $prepared = $code;
     }
     $result = runInScope($prepared, $scope);
-    if ($result instanceof Illuminate\Database\Eloquent\Builder) {
+    if ($result instanceof Builder) {
         [$items, $cursor] = browseModels($result);
         return $items;
     }
-    return $result instanceof \Psy\CodeCleaner\NoReturnValue ? null : $result;
+    return $result instanceof NoReturnValue ? null : $result;
 }, static function () use (&$queries, &$queriesOmitted, &$cursor): array {
     return [
         'page_cursor' => $cursor,

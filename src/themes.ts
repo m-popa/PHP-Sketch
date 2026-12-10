@@ -536,10 +536,10 @@ export function registerPhpSnippetTokenizer(monaco: any, hasLaravelContext: () =
                 "increment", "decrement", "pluck", "map", "filter", "reject", "each",
                 "reduce", "toArray", "toJson", "toSql", "toRawSql", "with", "load",
                 "paginate", "simplePaginate", "cursorPaginate", "chunk", "when", "unless",
-                "fresh", "refresh", "save", "dd", "dump",
+                "fresh", "refresh", "save",
             ];
             const helpers = [
-                "dd", "dump", "collect", "now", "today", "config", "env", "app",
+                "dump", "collect", "now", "today", "config", "env", "app",
                 "auth", "request", "response", "route", "view", "abort", "throw_if",
             ];
             const phpFunctions = [
