@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from "react";
-import {Check, Copy, Database, Layers, Search} from "lucide-react";
+import {ArrowDownWideNarrow, Check, ChevronDown, Copy, Database, Layers, Search} from "lucide-react";
 import type {QueryLog} from "../types";
 
 const EMPTY_QUERIES: QueryLog[] = [];
@@ -101,11 +101,15 @@ export function QueryInspector({queries = EMPTY_QUERIES, total}: {queries?: Quer
                         <input type="search" aria-label="Search SQL and bindings" placeholder="Search SQL and bindings"
                             value={search} onChange={event => setSearch(event.target.value)}/>
                     </label>
-                    <select aria-label="Query sort order" value={slowestFirst ? "slowest" : "execution"}
-                        onChange={event => setSlowestFirst(event.target.value === "slowest")}>
-                        <option value="execution">Execution order</option>
-                        <option value="slowest">{grouped ? "Highest total time" : "Slowest first"}</option>
-                    </select>
+                    <label className="queries-sort">
+                        <ArrowDownWideNarrow size={14} aria-hidden="true"/>
+                        <select aria-label="Query sort order" value={slowestFirst ? "slowest" : "execution"}
+                            onChange={event => setSlowestFirst(event.target.value === "slowest")}>
+                            <option value="execution">Execution order</option>
+                            <option value="slowest">{grouped ? "Highest total time" : "Slowest first"}</option>
+                        </select>
+                        <ChevronDown size={13} aria-hidden="true"/>
+                    </label>
                     <button className="secondary queries-group" type="button" aria-pressed={grouped}
                         onClick={() => setGrouped(previous => !previous)}>
                         <Layers size={14} aria-hidden="true"/> Group repeats
