@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState} from "react";
-import {Check, CircleAlert, Copy, FileCode, Play, Terminal} from "lucide-react";
+import {useEffect, useId, useRef, useState} from "react";
+import {Check, CircleAlert, Copy, Database, FileCode, Play, Terminal} from "lucide-react";
 import {QueryInspector} from "./QueryInspector";
 import {ResultTree} from "./ResultTree";
 import type {RunResult, Tab} from "../types";
@@ -29,6 +29,8 @@ function RunError({error}: {error: RunResult["error"]}) {
 }
 
 export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () => void}) {
+    const [selectedPane, setSelectedPane] = useState<"result" | "sql">("result");
+    const paneId = useId();
     const [copied, setCopied] = useState(false);
     const [copyError, setCopyError] = useState("");
     const meta = activeTab.result?.meta;
@@ -69,7 +71,25 @@ export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () 
                     <span className="output-status" data-status={status}>{status}</span>
                 </span>
             </div>
-            <div className="output-content">
+            <div className="output-tabs" role="tablist" aria-label="Output view"
+                onKeyDown={event => {
+                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                    event.preventDefault();
+                    const next = event.key === "Home" ? "result" : event.key === "End" ? "sql" : selectedPane === "result" ? "sql" : "result";
+                    setSelectedPane(next);
+                    document.getElementById(`${paneId}-${next}-tab`)?.focus();
+                }}>
+                {(["result", "sql"] as const).map(pane => (
+                    <button key={pane} type="button" role="tab" id={`${paneId}-${pane}-tab`}
+                        aria-selected={selectedPane === pane} aria-controls={`${paneId}-${pane}-panel`}
+                        tabIndex={selectedPane === pane ? 0 : -1} onClick={() => setSelectedPane(pane)}>
+                        {pane === "result" ? <><Terminal size={14} aria-hidden="true"/> Result</>
+                            : <><Database size={14} aria-hidden="true"/> SQL</>}
+                    </button>
+                ))}
+            </div>
+            <div className="output-content" role="tabpanel" id={`${paneId}-result-panel`}
+                aria-labelledby={`${paneId}-result-tab`} hidden={selectedPane !== "result"} tabIndex={0}>
                 {!activeTab.result && !activeTab.error && !activeTab.busy && (
                     <div className="empty-state">
                         <div className="empty-icon"><Play size={20}/></div>
@@ -100,7 +120,10 @@ export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () 
                 {activeTab.result?.meta?.page_cursor && <button className="secondary" disabled={activeTab.busy} onClick={loadMore}>
                     {activeTab.busy ? "Loading…" : "Load 50 more"}
                 </button>}
-                {meta && <QueryInspector key={activeTab.id} queries={meta.queries} total={meta.query_count}/>}
+            </div>
+            <div className="output-content" role="tabpanel" id={`${paneId}-sql-panel`}
+                aria-labelledby={`${paneId}-sql-tab`} hidden={selectedPane !== "sql"} tabIndex={0}>
+                <QueryInspector key={activeTab.id} queries={meta?.queries} total={meta?.query_count}/>
             </div>
             <div className="statusbar">
                 <span className="status-dot" style={activeTab.ssh ? {background: activeTab.ssh.color} : undefined}/>

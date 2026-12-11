@@ -1849,8 +1849,38 @@ button.settings-runtime:focus-visible {
     color: var(--text-muted);
 }
 
+.output-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 5px;
+    padding: 5px 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.output-tabs button {
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    padding: 7px 10px;
+    background: transparent;
+    color: var(--text-muted);
+}
+
+.output-tabs button:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+.output-tabs button[aria-selected="true"] {
+    border-color: var(--accent-text);
+    color: var(--accent-text);
+}
+
+.output-tabs button:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+}
+
 .queries-section {
-    margin-top: 14px;
     border: 1px solid var(--border-card);
     border-radius: 9px;
     background: var(--bg-card);
@@ -1858,22 +1888,13 @@ button.settings-runtime:focus-visible {
 }
 
 .queries-head {
-    width: 100%;
-    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 9px 12px;
     background: var(--bg-card-head);
     color: var(--text-primary);
-    border-radius: 0;
     font: 600 12px Inter, sans-serif;
-}
-
-.queries-head:hover {
-    background: var(--bg-elevated);
-}
-
-.queries-head:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: -2px;
 }
 
 .queries-head svg {
@@ -1894,14 +1915,6 @@ button.settings-runtime:focus-visible {
     font-size: 11px;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
-}
-
-.queries-head svg:last-child {
-    margin-left: auto;
-}
-
-.queries-head .queries-total + svg {
-    margin-left: 0;
 }
 
 .queries-toolbar {
