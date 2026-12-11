@@ -17,6 +17,7 @@ export type ShortcutAction =
     | "newTab"
     | "closeTab"
     | "openProject"
+    | "reindexProject"
     | "clearOutput"
     | "openSsh"
     | "openSettings";
@@ -30,6 +31,7 @@ export const DEFAULT_KEYBINDINGS: Keybindings = {
     newTab: "Mod+T",
     closeTab: "Mod+W",
     openProject: "Mod+O",
+    reindexProject: "Mod+Shift+.",
     clearOutput: "Ctrl+L",
     openSsh: "Mod+Shift+S",
     openSettings: "Mod+,",
@@ -42,6 +44,7 @@ const ACTION_LABELS: Record<ShortcutAction, string> = {
     newTab: "New Tab",
     closeTab: "Close Tab",
     openProject: "Open Project",
+    reindexProject: "Reindex Project",
     clearOutput: "Clear Output",
     openSsh: "Connect via SSH",
     openSettings: "Open Settings",
@@ -253,7 +256,7 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                                                     className={`shortcut-key${isRec ? " recording" : ""}`}
                                                     onClick={() => setRecording(isRec ? null : action)}
                                                 >
-                                                    {isRec ? "Press keys…" : formatShortcut(keybindings[action])}
+                                                    {isRec ? "Press keys…" : (formatShortcut(keybindings[action]) || "Unassigned")}
                                                 </button>
                                             </div>
                                         );

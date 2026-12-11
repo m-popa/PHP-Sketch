@@ -1766,10 +1766,93 @@ button.settings-runtime:focus-visible {
     color: var(--text-muted);
 }
 
+.pane-heading .output-run-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.output-status {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+}
+
+.output-status[data-status="Error"] {
+    color: var(--error-text);
+}
+
+.output-status[data-status="Running"] {
+    color: var(--accent-text);
+}
+
+.output-status[data-status="Success"] {
+    color: var(--val-str);
+}
+
+.run-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 14px;
+    margin-bottom: 14px;
+    border: 1px solid color-mix(in srgb, var(--error-text) 32%, var(--border-card));
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--error-text) 7%, var(--bg-card));
+    font-family: Inter, sans-serif;
+}
+
+.run-error-icon {
+    flex-shrink: 0;
+    color: var(--error-text);
+}
+
+.run-error-body {
+    min-width: 0;
+}
+
+.run-error h3 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.run-error-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    margin-top: 7px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.run-error-meta > * {
+    max-width: 100%;
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: var(--bg-pane);
+    overflow-wrap: anywhere;
+}
+
+.run-error-meta > span {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.run-error-meta svg {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
 .queries-section {
-    margin-top: 18px;
+    margin-top: 14px;
     border: 1px solid var(--border-card);
-    border-radius: 8px;
+    border-radius: 9px;
     background: var(--bg-card);
     overflow: hidden;
 }
@@ -1777,63 +1860,99 @@ button.settings-runtime:focus-visible {
 .queries-head {
     width: 100%;
     justify-content: flex-start;
-    padding: 8px 12px;
+    padding: 9px 12px;
     background: var(--bg-card-head);
-    color: var(--accent-text);
+    color: var(--text-primary);
     border-radius: 0;
-    font: 600 11px Inter, sans-serif;
-    letter-spacing: .06em;
+    font: 600 12px Inter, sans-serif;
+}
+
+.queries-head:hover {
+    background: var(--bg-elevated);
+}
+
+.queries-head:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+}
+
+.queries-head svg {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+.queries-count {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--bg-pane);
+    color: var(--text-secondary);
+    font-size: 11px;
 }
 
 .queries-total {
     margin-left: auto;
-    font-weight: 500;
+    font-size: 11px;
     color: var(--text-muted);
-    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.queries-head svg:last-child {
+    margin-left: auto;
+}
+
+.queries-head .queries-total + svg {
+    margin-left: 0;
 }
 
 .queries-list {
-    padding: 8px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .query-item {
-    padding: 8px 10px;
-    border-radius: 6px;
-    background: var(--bg-pane);
-    border: 1px solid var(--border-card);
+    padding: 10px 12px;
+    border-top: 1px solid var(--border-card);
 }
 
 .query-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: 10px;
 }
 
 .query-sql {
     font-size: 12px;
+    line-height: 1.55;
     color: var(--text-primary);
-    word-break: break-word;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .query-time {
-    flex-shrink: 0;
     font-size: 11px;
-    font-weight: 600;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--bg-elevated);
+    font-variant-numeric: tabular-nums;
     color: var(--val-num);
+    white-space: nowrap;
 }
 
 .query-bindings {
-    margin-top: 4px;
+    margin-top: 5px;
     font-size: 11px;
     color: var(--text-muted);
-    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.query-bindings span {
+    font-family: Inter, sans-serif;
+    margin-right: 4px;
+}
+
+.queries-empty {
+    margin: 0;
+    padding: 10px 12px;
+    color: var(--text-muted);
 }
 
 .project-switcher {

@@ -17,7 +17,12 @@ export function useAppPreferences() {
     const [keybindings, setKeybindings] = useState<Keybindings>(() => {
         try {
             const raw = localStorage.getItem("keybindings");
-            return raw ? {...DEFAULT_KEYBINDINGS, ...JSON.parse(raw)} : DEFAULT_KEYBINDINGS;
+            const saved = raw ? JSON.parse(raw) as Partial<Keybindings> | null : null;
+            const bindings = {...DEFAULT_KEYBINDINGS, ...saved};
+            if (saved && saved.reindexProject === undefined && Object.values(saved).includes(bindings.reindexProject)) {
+                bindings.reindexProject = "";
+            }
+            return bindings;
         } catch {
             return DEFAULT_KEYBINDINGS;
         }

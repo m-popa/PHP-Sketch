@@ -1,60 +1,26 @@
 import type {editor as MonacoEditor, Position} from "monaco-editor";
-import {invoke} from "@tauri-apps/api/core";
-import {useEffect, useRef, useState} from "react";
-import {phpCompletions, type LaravelProjectMetadata, type ProjectIndex} from "../lib/phpCompletion";
+import {useEffect, useRef} from "react";
+import {phpCompletions} from "../lib/phpCompletion";
 import type {ReactNode} from "react";
 import Editor from "@monaco-editor/react";
 import {Braces, Check, FileSearch, LoaderCircle} from "lucide-react";
 import {tabTitle} from "../lib/tabs";
 import {defineMonacoThemes, registerPhpSnippetTokenizer, type ThemeId} from "../themes";
+import type {useProjectIndex} from "../hooks/useProjectIndex";
+import {formatShortcut} from "../SettingsModal";
 import type {Tab} from "../types";
 
-export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, phpExecutable}: {
-    activeTab: Tab; theme: ThemeId; onCodeChange: (code: string) => void; phpSelector: ReactNode; phpExecutable?: string;
+export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, projectIndex, reindexShortcut}: {
+    activeTab: Tab; theme: ThemeId; onCodeChange: (code: string) => void; phpSelector: ReactNode;
+    projectIndex: ReturnType<typeof useProjectIndex>; reindexShortcut: string;
 }) {
-    const [indexes, setIndexes] = useState<Record<string, ProjectIndex & {elapsedMs: number}>>({});
-    const [indexing, setIndexing] = useState<string | null>(null);
-    const [indexError, setIndexError] = useState<{project: string; message: string}>();
-    const [schemas, setSchemas] = useState<Record<string, LaravelProjectMetadata | null>>({});
-    const [readingSchema, setReadingSchema] = useState(false);
-    const [schemaError, setSchemaError] = useState<{project: string; message: string}>();
-    const project = (activeTab.ssh || activeTab.docker) ? "" : activeTab.project;
+    const {project, index, schema, indexing, readingSchema, indexError, summary, reindex} = projectIndex;
     const laravelContext = useRef(false);
     laravelContext.current = Boolean(activeTab.project || activeTab.ssh || activeTab.docker?.laravel);
-    const index = project ? indexes[project] : undefined;
-    const schema = project ? schemas[project] : undefined;
     const completionData = useRef({index, metadata: schema ?? undefined});
     completionData.current = {index, metadata: schema ?? undefined};
     const provider = useRef<{dispose: () => void} | null>(null);
     useEffect(() => () => provider.current?.dispose(), []);
-
-    async function indexProject() {
-        if (!project || !phpExecutable || indexing) return;
-        setIndexing(project);
-        const startedAt = performance.now();
-        setIndexError(undefined);
-        setSchemaError(undefined);
-        try {
-            const result = await invoke<ProjectIndex>("index_php_project", {project, executable: phpExecutable});
-            setIndexes(previous => ({...previous, [project]: {...result, elapsedMs: performance.now() - startedAt}}));
-            setReadingSchema(true);
-            try {
-                const schema = await invoke<LaravelProjectMetadata | null>("read_project_columns", {
-                    project, executable: phpExecutable, classes: result.classes.map(entry => entry.qualified),
-                });
-                setSchemas(previous => ({...previous, [project]: schema}));
-            } catch (error) {
-                setSchemaError({project, message: String(error)});
-            } finally {
-                setReadingSchema(false);
-                setIndexes(previous => ({...previous, [project]: {...result, elapsedMs: performance.now() - startedAt}}));
-            }
-        } catch (error) {
-            setIndexError({project, message: String(error)});
-        } finally {
-            setIndexing(null);
-        }
-    }
 
     return (
         <div className="pane editor-pane">
@@ -66,9 +32,9 @@ export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, phpE
                         : <span className="local-badge">{activeTab.docker ? "DOCKER" : "LOCAL"}</span>}
                 </span>
                 <div className="editor-runtime-actions">
-                    {project && <button type="button" className="php-runtime-trigger" onClick={indexProject}
-                        disabled={!phpExecutable || indexing !== null}
-                        title="Index PHP source and read available Laravel database columns">
+                    {project && <button type="button" className="php-runtime-trigger" onClick={reindex}
+                        disabled={!projectIndex.canReindex}
+                        title={reindexShortcut ? `Index project (${formatShortcut(reindexShortcut)})` : "Index project"}>
                         <FileSearch size={14} aria-hidden="true"/>
                         {indexing === project ? "Indexing…" : index ? "Reindex project" : "Index project"}
                     </button>}
@@ -76,16 +42,16 @@ export function SnippetEditor({activeTab, theme, onCodeChange, phpSelector, phpE
                 </div>
             </div>
             {indexError?.project === project && <p className="error-block" role="alert">{indexError.message}</p>}
-            {project && (indexing === project || index) && <div className="project-index-status" role="status">
+            {project && (indexing === project || summary) && <div className="project-index-status" role="status">
                 {indexing === project ? <>
                     <LoaderCircle size={13} className="update-spinner" aria-hidden="true"/>
                     {readingSchema ? "Reading Laravel database schema…" : "Scanning project PHP files…"}
-                </> : index && <>
+                </> : summary && <>
                     <Check size={13} aria-hidden="true"/>
-                    {index.classes.length} classes indexed in {(index.elapsedMs / 1000).toFixed(1)} s
+                    {summary.classCount} classes indexed in {(summary.elapsedMs / 1000).toFixed(1)} s
                     {schema && ` · database columns for ${Object.keys(schema.columns).length} models${schema.failed ? ` (${schema.failed} unavailable)` : ""}`}
-                    {schemaError?.project === project && <span title={schemaError.message}> · Database columns unavailable</span>}
-                    {index.limited && " · 1,500 file limit reached"}
+                    {summary.schemaError && <span title={summary.schemaError}> · Database columns unavailable</span>}
+                    {summary.limited && " · 1,500 file limit reached"}
                 </>}
             </div>}
             <div className="editor-host">

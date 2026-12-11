@@ -424,6 +424,14 @@ export function applyUiTheme(themeId: ThemeId) {
     }
 }
 
+const LARAVEL_METHODS_WITHOUT_REQUIRED_ARGUMENTS = new Set([
+    "first", "firstOrFail", "sole", "get", "all",
+    "inRandomOrder", "latest", "oldest", "distinct", "count", "exists", "doesntExist",
+    "delete", "forceDelete", "restore", "withTrashed", "onlyTrashed", "filter",
+    "toArray", "toJson", "toSql", "toRawSql", "paginate", "simplePaginate", "cursorPaginate",
+    "fresh", "refresh", "save",
+]);
+
 export function registerPhpSnippetTokenizer(monaco: any, hasLaravelContext: () => boolean) {
     if (!monaco.languages.getLanguages().some((l: any) => l.id === "php-snippet")) {
         monaco.languages.register({id: "php-snippet"});
@@ -522,7 +530,10 @@ export function registerPhpSnippetTokenizer(monaco: any, hasLaravelContext: () =
             const laravel = hasLaravelContext();
             const member = /(?:->|::)\s*$/.test(prefix);
             const hasArguments = /^\s*\(/.test(source.slice(word.endColumn - 1));
-            const call = (name: string) => hasArguments ? name : `${name}($0)`;
+            const call = (name: string, argumentsOptional = false) => {
+                if (hasArguments) return name;
+                return argumentsOptional ? `${name}()$0` : `${name}($0)`;
+            };
 
             const methods = [
                 "first", "firstOrFail", "firstOrCreate", "firstOrNew", "find", "findOrFail",
@@ -556,7 +567,7 @@ export function registerPhpSnippetTokenizer(monaco: any, hasLaravelContext: () =
                         label: m,
                         detail: "Laravel",
                         kind: Kind.Event,
-                        insertText: call(m),
+                        insertText: call(m, LARAVEL_METHODS_WITHOUT_REQUIRED_ARGUMENTS.has(m)),
                         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
                         range,
                     })),

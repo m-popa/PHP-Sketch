@@ -2,6 +2,7 @@ import {Box} from "lucide-react";
 import {DockerModal} from "./components/DockerModal";
 import {McpPanel} from "./components/McpPanel";
 import {PhpSelector} from "./components/PhpSelector";
+import {useProjectIndex} from "./hooks/useProjectIndex";
 import {usePhpRuntime} from "./hooks/usePhpRuntime";
 import {useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
@@ -31,6 +32,8 @@ export default function App() {
     const [snippetsOpen, setSnippetsOpen] = useState(false);
     const {updateOpen, closeUpdate, updateStatus, checkForUpdates, installUpdate} = useReleaseCheck();
     const php = usePhpRuntime(activeTab);
+    const indexableProject = activeTab.ssh || activeTab.docker ? "" : activeTab.project;
+    const projectIndex = useProjectIndex(indexableProject, php.runtime?.path);
     const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
     const openProjectPath = (path: string) => {
         updateTab(activeTab.id, {project: path, phpPath: null, ssh: null, docker: undefined, result: null, error: ""});
@@ -46,7 +49,7 @@ export default function App() {
 
     const actions: Record<ShortcutAction, () => void> = {
         run: runSnippet, stop: stopSnippet, reopenTab, newTab: () => addTab(), closeTab: () => closeTab(activeTab.id),
-        openProject: chooseProject, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
+        openProject: chooseProject, reindexProject: projectIndex.reindex, clearOutput: () => updateTab(activeTab.id, {result: null, error: ""}),
         openSsh: () => setSshOpen(true), openSettings: () => setSettingsOpen(true),
     };
     const modalOpen = settingsOpen || sshOpen || updateOpen || snippetsOpen || dockerOpen;
@@ -66,7 +69,7 @@ export default function App() {
             {nativeMenu.error && <div role="alert" className="error-block">{nativeMenu.error}</div>}
             {sessionError && <div role="alert" className="error-block">{sessionError}</div>}
             <section className="workspace">
-                <SnippetEditor activeTab={activeTab} theme={theme} phpExecutable={php.runtime?.path}
+                <SnippetEditor activeTab={activeTab} theme={theme} projectIndex={projectIndex} reindexShortcut={keybindings.reindexProject}
                     phpSelector={<>
                         {!activeTab.ssh && <button type="button" className="php-runtime-trigger"
                             disabled={activeTab.busy} onClick={() => setDockerOpen(true)}

@@ -24,7 +24,8 @@ export function useNativeMenu(options: Options) {
     }, []);
     useEffect(() => {
         let cancelled = false;
-        const bindings = Object.fromEntries(Object.entries(options.keybindings).map(([key, value]) => [key, toNativeShortcut(value)]));
+        const bindings = Object.fromEntries(Object.entries(options.keybindings).filter(([, value]) => value)
+            .map(([key, value]) => [key, toNativeShortcut(value)]));
         invoke("sync_shortcuts", {bindings, blocked: options.blocked})
             .then(() => { if (!cancelled) { setActive(true); setError(""); } })
             .catch(error => { if (!cancelled) { setActive(false); setError(`Native shortcuts could not be updated: ${error}`); } });

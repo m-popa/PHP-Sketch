@@ -36,7 +36,7 @@ pub fn sync_shortcuts(bindings: HashMap<String, String>, blocked: bool, items: S
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
     let mut actions = Vec::new();
-    for (key, label) in [("run","Run"),("stop","Stop"),("newTab","New Tab"),("closeTab","Close Tab"),("reopenTab","Reopen Closed Tab"),("openProject","Open Project…"),("clearOutput","Clear Output"),("openSsh","Connect via SSH…"),("openSettings","Settings…")] {
+    for (key, label) in [("run","Run"),("stop","Stop"),("newTab","New Tab"),("closeTab","Close Tab"),("reopenTab","Reopen Closed Tab"),("openProject","Open Project…"),("reindexProject","Reindex Project"),("clearOutput","Clear Output"),("openSsh","Connect via SSH…"),("openSettings","Settings…")] {
         actions.push((key.to_string(), MenuItem::with_id(handle, format!("action:{key}"), label, true, None::<&str>)?));
     }
     let get = |key: &str| -> &MenuItem<Wry> { &actions.iter().find(|(k,_)| k == key).unwrap().1 };
@@ -46,7 +46,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         &PredefinedMenuItem::separator(handle)?, &PredefinedMenuItem::hide(handle,None)?,
         &PredefinedMenuItem::hide_others(handle,None)?, &PredefinedMenuItem::quit(handle,None)?,
     ])?;
-    let file = Submenu::with_items(handle,"File",true,&[get("newTab"),get("closeTab"),get("reopenTab"),get("openProject")])?;
+    let file = Submenu::with_items(handle,"File",true,&[get("newTab"),get("closeTab"),get("reopenTab"),get("openProject"),get("reindexProject")])?;
     let edit = Submenu::with_items(handle,"Edit",true,&[
         &PredefinedMenuItem::undo(handle,None)?, &PredefinedMenuItem::redo(handle,None)?,
         &PredefinedMenuItem::cut(handle,None)?, &PredefinedMenuItem::copy(handle,None)?,

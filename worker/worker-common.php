@@ -120,7 +120,14 @@ function normalizeArray(array $values, int $depth, bool &$partial): array
 
 function prepare(string $code): string
 {
-    return preg_replace(['/^\xEF\xBB\xBF/', '/^\s*<\?(?:php)?\s*/i', '/\s*\?>\s*$/'], '', $code) ?? $code;
+    $code = preg_replace('/^\xEF\xBB\xBF/', '', $code) ?? $code;
+
+    // Keep the editor's line numbers when removing optional PHP tags.
+    return preg_replace_callback(
+        ['/^\s*<\?(?:php)?\s*/i', '/\s*\?>\s*$/'],
+        static fn (array $match): string => preg_replace('/[^\r\n]/', '', $match[0]) ?? '',
+        $code
+    ) ?? $code;
 }
 
 function send(mixed $stream, array $data): void

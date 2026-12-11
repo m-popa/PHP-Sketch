@@ -1796,7 +1796,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-lab"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "libc",
  "serde",
