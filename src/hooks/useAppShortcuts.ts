@@ -15,11 +15,11 @@ export function useAppShortcuts(options: Options) {
                 const id = tabIds[Number(event.key) - 1];
                 if (id) { event.preventDefault(); event.stopPropagation(); selectTab(id); return; }
             }
-            if (latest.current.nativeActive) return;
             const combo = eventToCombo(event);
             if (!combo) return;
             const action = (Object.keys(keybindings) as ShortcutAction[]).find(key => keybindings[key] === combo);
-            if (action) {
+            // Handle reindex before Monaco consumes the key, even when the native menu is active.
+            if (action && (!latest.current.nativeActive || action === "reindexProject")) {
                 event.preventDefault();
                 event.stopPropagation();
                 actions[action]();
