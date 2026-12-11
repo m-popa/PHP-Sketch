@@ -38,7 +38,7 @@ export function UpdateModal({updateStatus, onClose, onInstall, runInProgress}: {
                     <h2>{updateStatus.checking ? "Checking for updates" : hasError ? "Couldn’t check for updates" :
                         upToDate ? "You’re up to date" : updateStatus.latest ? "A new version is available" : "Update check complete"}</h2>
                     <p className="update-status-copy" role="status">
-                        {updateStatus.checking ? "Looking for the latest Laravel Lab release on GitHub…" :
+                        {updateStatus.checking ? "Looking for the latest PHP Sketch release on GitHub…" :
                             hasError ? updateStatus.error : updateStatus.installing && updateStatus.progress !== 100 && !updateStatus.installed
                                 ? "Downloading update…" : updateStatus.message}
                     </p>
@@ -51,7 +51,7 @@ export function UpdateModal({updateStatus, onClose, onInstall, runInProgress}: {
                     {updateStatus.installError && <p className="error-block" role="alert">{updateStatus.installError}</p>}
                     {(updateStatus.installable || updateStatus.installed) && <div className="update-install-action">
                         <button type="button" className="run-button" disabled={updateStatus.installing || runInProgress} onClick={onInstall}>
-                            {updateStatus.installing ? "Updating…" : updateStatus.installed ? "Restart Laravel Lab" : "Install & Restart"}
+                            {updateStatus.installing ? "Updating…" : updateStatus.installed ? "Restart PHP Sketch" : "Install & Restart"}
                         </button>
                         {runInProgress && <p className="update-help">Wait for active snippets to finish.</p>}
                     </div>}

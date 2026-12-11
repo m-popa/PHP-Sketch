@@ -66,7 +66,7 @@ export function useReleaseCheck() {
             if (update) {
                 candidate.current = update;
                 setUpdateStatus({checking: false, latest: update.version, url: releaseUrl(update.version),
-                    message: "Download the verified update and restart Laravel Lab.", installable: true});
+                    message: "Download the verified update and restart PHP Sketch.", installable: true});
                 return;
             }
 
@@ -119,12 +119,12 @@ export function useReleaseCheck() {
                 installed = true;
                 clearCandidate();
             }
-            setUpdateStatus(previous => ({...previous, installed: true, message: "Restarting Laravel Lab…"}));
+            setUpdateStatus(previous => ({...previous, installed: true, message: "Restarting PHP Sketch…"}));
             await relaunch();
         } catch (error) {
             setUpdateStatus(previous => ({
                 ...previous, installed, installing: false, progress: undefined,
-                installError: installed ? `Update installed. Restart Laravel Lab to finish. ${error}` : `Could not install update: ${error}`,
+                installError: installed ? `Update installed. Restart PHP Sketch to finish. ${error}` : `Could not install update: ${error}`,
             }));
         } finally {
             installing.current = false;

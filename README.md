@@ -1,10 +1,12 @@
-# Laravel Lab
+# PHP Sketch
 
-A local-first PHP and Laravel scratchpad for macOS. Run snippets against your app, inspect the results, and save useful code for later. Built with Tauri, Rust, React, and Monaco.
+A local-first PHP scratchpad for macOS with first-class Laravel support. Run snippets against your app, inspect the results, and save useful code for later. Built with Tauri, Rust, React, and Monaco.
+
+Formerly **Laravel Lab**.
 
 ## Get started
 
-Download a macOS build from [GitHub Releases](https://github.com/m-popa/laravel-lab/releases), or build from source using the instructions below.
+Download a macOS build from [GitHub Releases](https://github.com/m-popa/PHP-Sketch/releases), or build from source using the instructions below.
 
 1. Choose a Laravel project with Composer dependencies installed, or leave the project unset to run standalone PHP.
 2. Write PHP without the opening `<?php` tag. Use an explicit `return` to display a result. Laravel projects with PsySH can also display the final expression.
@@ -21,8 +23,8 @@ return \App\Models\User::first();
 | Results | Browse collapsible Eloquent models, relationships, and collections. Hidden attributes carry a **Hidden** badge. Load more items for paginated results, copy results, or inspect SQL, bindings, and timings in **Queries**. |
 | Saved snippets | Open **Snippets** to preview and name the current editor contents before saving. Search by name or code, preview saved snippets, rename or delete them, and load them back into the editor. Snippets are stored locally. |
 | Tabs | Keep separate projects, SSH targets, PHP runtimes, code, and output. Use **⌘T** to open a tab, **⌘W** to close it, and **⌘1–⌘9** to switch tabs. |
-| Appearance | Choose Laravel Lab Dark, Laravel Lab Light, GitHub Dark, GitHub Light, Dracula, One Dark, or Monokai from the toolbar or native **Theme** menu. Themes apply to both the app and editor. |
-| Settings and updates | Customize shortcuts in **Settings** (**⌘,**). Use **Laravel Lab → Check for Updates…** to find and install signed updates from GitHub Releases. |
+| Appearance | Choose PHP Sketch Dark, PHP Sketch Light, GitHub Dark, GitHub Light, Dracula, One Dark, or Monokai from the toolbar or native **Theme** menu. Themes apply to both the app and editor. |
+| Settings and updates | Customize shortcuts in **Settings** (**⌘,**). Use **PHP Sketch → Check for Updates…** to find and install signed updates from GitHub Releases. |
 
 ## Project autocomplete
 
@@ -41,7 +43,7 @@ the session cache after changing code or schema.
 ## PHP and SSH
 
 - **Local PHP:** Click the PHP version above the editor to change the runtime for the active tab. Set a standalone default in **Settings**, or use **Remember for project** to save a project preference. Saving **Automatic** clears the project’s pinned runtime.
-- **Automatic selection:** Laravel Lab checks `.php-version`, Flock, and Herd before falling back to PHP on `PATH` or a discovered installation such as Homebrew. An unavailable pinned runtime produces an error. Custom executables and wrappers are supported.
+- **Automatic selection:** PHP Sketch checks `.php-version`, Flock, and Herd before falling back to PHP on `PATH` or a discovered installation such as Homebrew. An unavailable pinned runtime produces an error. Custom executables and wrappers are supported.
 - **Remote PHP:** Open **SSH** to save a connection profile, choose **SSH key** (the default) or **Password**, and use **Test Connection** before connecting. Each profile has its own remote PHP path and optional color. Passwords are kept in memory for the session.
 
 Snippets run with the PHP process’s permissions in the selected environment. Use trusted code and take care when connecting to production.
@@ -60,14 +62,14 @@ For containers started outside Compose, choose **Running container** and enter
 its name and working folder. On a standalone tab, enable **Boot Laravel from
 the container folder** if the folder contains a Laravel app.
 
-Keep the selected service or container running. Laravel Lab stays on macOS and runs snippets
+Keep the selected service or container running. PHP Sketch stays on macOS and runs snippets
 and result pagination inside the selected service. The tab remembers its Docker
 settings. Use **Use local PHP** in the Docker dialog to switch back. Project
 indexing and MCP do not currently use the container runtime.
 
 ## Agent integration (MCP)
 
-Open **Settings → MCP** in Laravel Lab and enable it for the current session. Copy the socket
+Open **Settings → MCP** in PHP Sketch and enable it for the current session. Copy the socket
 path into your MCP client's local stdio server configuration. Use the executable
 inside your installed app (adjust the path if you installed it elsewhere):
 
@@ -75,7 +77,7 @@ inside your installed app (adjust the path if you installed it elsewhere):
 {
   "mcpServers": {
     "laravel-lab": {
-      "command": "/Applications/Laravel Lab.app/Contents/MacOS/laravel-lab",
+      "command": "/Applications/PHP Sketch.app/Contents/MacOS/laravel-lab",
       "args": ["--mcp", "PASTE_SOCKET_PATH_HERE"]
     }
   }
@@ -86,11 +88,11 @@ The agent can read the selected local project and PHP path, and queue PHP drafts
 in new tabs. Review a draft and click **Run** when ready. To share run status and
 query timings, click **Share run summary**. The bridge only supports local tabs
 and uses a private Unix socket. Update the client's socket path after restarting
-Laravel Lab.
+PHP Sketch.
 
 ### Try it
 
-With MCP enabled and a local tab selected, ask your agent: “Use Laravel Lab to
+With MCP enabled and a local tab selected, ask your agent: “Use PHP Sketch to
 draft `return 2 + 2;`.” Close Settings if it's still open. A new tab should appear.
 Click **Run** and check for `4`. Then use **Settings → MCP → Share run summary**
 and ask the agent to read the shared result.
@@ -126,7 +128,10 @@ Installed apps trust the matching public key in the Tauri config.
 Attach the DMG, signed updater archive, signature, and `latest.json` from the
 printed output directory to the regular GitHub release tagged `v<version>`.
 The manifest generated by this command covers the architecture just built.
-Install 0.5.0 from the DMG once to enable in-app updates from the next release.
+In-app updates require version 0.5.0 or later. Older versions can install the DMG manually.
+An in-app update installs into the existing app bundle, so a copy upgraded from
+Laravel Lab may still have the filename `Laravel Lab.app` in Finder. Use that
+bundle path in your MCP client if you upgraded in place.
 
 ## License
 

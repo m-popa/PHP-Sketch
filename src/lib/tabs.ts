@@ -2,7 +2,7 @@ import type {Tab} from "../types";
 
 const starter = `// Write PHP directly — no <?php tag needed.
 
-return ['message' => 'Hello from Laravel Lab', 'php' => PHP_VERSION];`;
+return ['message' => 'Hello from PHP Sketch', 'php' => PHP_VERSION];`;
 
 export function createTab(phpPath: string | null = null): Tab {
     return {

@@ -143,7 +143,7 @@ fn call(session: &mut Session, request: &Value) -> Value {
                 return failure("Draft is empty, exceeds 32 KiB, or the draft queue is full");
             }
             if session.context.is_null() {
-                return failure("Select a local tab in Laravel Lab before drafting");
+                return failure("Select a local tab in PHP Sketch before drafting");
             }
             session.drafts.push(json!({
                 "code": code,
@@ -151,7 +151,7 @@ fn call(session: &mut Session, request: &Value) -> Value {
                 "phpPath": session.context["phpPath"],
             }));
             success(
-                json!({"queued":true,"message":"Review the draft in Laravel Lab and click Run when ready."}),
+                json!({"queued":true,"message":"Review the draft in PHP Sketch and click Run when ready."}),
             )
         }
         _ => failure("Unknown tool"),
@@ -165,8 +165,8 @@ pub fn serve(path: &str) -> std::io::Result<()> {
 fn serve_io(path: &str, mut input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
     let tools = json!({"tools":[
         {"name":"project_context","description":"Read the selected local project and PHP executable","inputSchema":{"type":"object","properties":{}}},
-        {"name":"draft_snippet","description":"Queue PHP in Laravel Lab for review, without running it","inputSchema":{"type":"object","properties":{"code":{"type":"string"}},"required":["code"]}},
-        {"name":"shared_result","description":"Read the last result summary explicitly shared in Laravel Lab","inputSchema":{"type":"object","properties":{}}}
+        {"name":"draft_snippet","description":"Queue PHP in PHP Sketch for review, without running it","inputSchema":{"type":"object","properties":{"code":{"type":"string"}},"required":["code"]}},
+        {"name":"shared_result","description":"Read the last result summary explicitly shared in PHP Sketch","inputSchema":{"type":"object","properties":{}}}
     ]});
     while let Some(request) = read_message(&mut input) {
         let Some(id) = request.get("id") else {
@@ -189,7 +189,7 @@ fn serve_io(path: &str, mut input: impl BufRead, mut output: impl Write) -> std:
                     writeln!(stream, "{}", request["params"]).ok()?;
                     read_message(BufReader::new(stream))
                 })();
-                result.ok_or(json!({"code":-32000,"message":"Enable MCP in Laravel Lab and check the socket path"}))
+                result.ok_or(json!({"code":-32000,"message":"Enable MCP in PHP Sketch and check the socket path"}))
             }
             _ => Err(json!({"code":-32601,"message":"Method not found"})),
         };

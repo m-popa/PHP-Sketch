@@ -35,7 +35,7 @@ export function AppToolbar({activeTab, recentProjects, onRemoveRecent, openProje
         <header className="topbar">
             <div className="brand">
                 <img className="brand-mark" src={appIconUrl} alt="" width={34} height={34}/>
-                <div><strong>Laravel Lab</strong><small>Local Laravel workbench</small></div>
+                <div><strong>PHP Sketch</strong><small>PHP &amp; Laravel scratchpad</small></div>
             </div>
             <div className="project-picker">
                 <ProjectSwitcher key={activeTab.id} project={activeTab.project} remote={Boolean(activeTab.ssh)}

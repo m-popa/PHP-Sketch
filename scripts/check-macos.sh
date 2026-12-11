@@ -6,4 +6,4 @@ npm test
 npm run build
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run tauri build -- --bundles app
-"src-tauri/target/release/bundle/macos/Laravel Lab.app/Contents/MacOS/laravel-lab" --smoke-test
+"src-tauri/target/release/bundle/macos/PHP Sketch.app/Contents/MacOS/laravel-lab" --smoke-test

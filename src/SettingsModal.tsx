@@ -238,7 +238,7 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
                         ) : (
                             <div className="about-panel">
                                 <img className="brand-mark" width={48} height={48} alt="" src={new URL("../src-tauri/icons/128x128.png", import.meta.url).href}/>
-                                <h3>Laravel Lab</h3>
+                                <h3>PHP Sketch</h3>
                                 <p className="muted">Version {version} · MIT License</p>
                                 <p className="about-desc">Created and open sourced by Mihai Popa.</p>
                                 <p className="about-desc">

@@ -12,7 +12,7 @@ use tauri::{Emitter, Manager};
 
 #[tauri::command]
 fn open_project_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://github.com/m-popa/laravel-lab/") { return Err("Unsupported URL".into()); }
+    if !url.starts_with("https://github.com/m-popa/PHP-Sketch/") { return Err("Unsupported URL".into()); }
     #[cfg(target_os = "macos")]
     {
         let status = std::process::Command::new("open").arg("--").arg(url).status().map_err(|e| e.to_string())?;
@@ -45,7 +45,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![project_index::index_php_project, project_index::read_project_columns, mcp::mcp_enable, mcp::mcp_disable, mcp::mcp_sync, run_snippet, runner::test_docker_connection, test_ssh_connection, prepare_run, cancel_run, finish_run, select_theme, sync_shortcuts, open_project_url, detect_php_binaries, resolve_php_runtime])
         .build(tauri::generate_context!())
-        .expect("error while building Laravel Lab")
+        .expect("error while building PHP Sketch")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<mcp::Bridge>().disable();

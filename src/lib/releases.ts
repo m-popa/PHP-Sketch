@@ -1,5 +1,5 @@
-export const REPOSITORY_URL = "https://github.com/m-popa/laravel-lab";
-export const RELEASES_API = "https://api.github.com/repos/m-popa/laravel-lab/releases?per_page=30";
+export const REPOSITORY_URL = "https://github.com/m-popa/PHP-Sketch";
+export const RELEASES_API = "https://api.github.com/repos/m-popa/PHP-Sketch/releases?per_page=30";
 type Version = {core: number[]; pre: string[]};
 function parse(value: string): Version | null {
     const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);

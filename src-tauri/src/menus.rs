@@ -3,8 +3,8 @@ use tauri::{menu::{Menu, MenuItem, Submenu, PredefinedMenuItem, CheckMenuItem, I
 pub struct ThemeItems(pub Vec<CheckMenuItem<Wry>>);
 pub struct ActionItems(Vec<(String, MenuItem<Wry>)>);
 const THEMES: [(&str, &str); 7] = [
-    ("laravel-lab-dark", "Laravel Lab Dark"),
-    ("laravel-lab-light", "Laravel Lab Light"),
+    ("laravel-lab-dark", "PHP Sketch Dark"),
+    ("laravel-lab-light", "PHP Sketch Light"),
     ("github-dark", "GitHub Dark"),
     ("github-light", "GitHub Light"),
     ("dracula", "Dracula"),
@@ -41,7 +41,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
     let get = |key: &str| -> &MenuItem<Wry> { &actions.iter().find(|(k,_)| k == key).unwrap().1 };
     let updates = MenuItem::with_id(handle,"action:checkUpdates","Check for Updates…",true,None::<&str>)?;
-    let app_menu = Submenu::with_items(handle, "Laravel Lab", true, &[
+    let app_menu = Submenu::with_items(handle, "PHP Sketch", true, &[
         &PredefinedMenuItem::about(handle, None, None)?, get("openSettings"), &updates,
         &PredefinedMenuItem::separator(handle)?, &PredefinedMenuItem::hide(handle,None)?,
         &PredefinedMenuItem::hide_others(handle,None)?, &PredefinedMenuItem::quit(handle,None)?,

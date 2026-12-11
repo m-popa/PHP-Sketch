@@ -57,7 +57,7 @@ export type ThemeDef = {
 export const THEMES: Record<ThemeId, ThemeDef> = {
     "laravel-lab-dark": {
         id: "laravel-lab-dark",
-        label: "Laravel Lab Dark",
+        label: "PHP Sketch Dark",
         base: "vs-dark",
         editor: {
             bg: "#0d1117",
@@ -103,7 +103,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
     },
     "laravel-lab-light": {
         id: "laravel-lab-light",
-        label: "Laravel Lab Light",
+        label: "PHP Sketch Light",
         base: "vs",
         editor: {
             bg: "#ffffff",
