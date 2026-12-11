@@ -5,7 +5,7 @@ import type {QueryLog} from "../types";
 const EMPTY_QUERIES: QueryLog[] = [];
 
 type QueryEntry = {query: QueryLog; index: number; bindings?: string};
-type ClipboardStatus = {id: string; error: boolean};
+type ClipboardStatus = {index: number; error: boolean};
 
 function timeLabel(duration: number) {
     return `${duration.toFixed(2)} ms`;
@@ -54,31 +54,20 @@ export function QueryInspector({queries = EMPTY_QUERIES, total}: {queries?: Quer
     }));
     if (slowestFirst) rows.sort((a, b) => b.duration - a.duration);
 
-    async function copy(id: string, value: string) {
+    async function copySql(index: number, sql: string) {
         const attempt = ++copyAttempt.current;
         try {
-            await navigator.clipboard.writeText(value);
-            if (attempt === copyAttempt.current) setClipboard({id, error: false});
+            await navigator.clipboard.writeText(sql);
+            if (attempt === copyAttempt.current) setClipboard({index, error: false});
         } catch {
-            if (attempt === copyAttempt.current) setClipboard({id, error: true});
+            if (attempt === copyAttempt.current) setClipboard({index, error: true});
         }
-    }
-
-    function copyButton(id: string, label: string, value: string) {
-        const copied = clipboard?.id === id && !clipboard.error;
-        return (
-            <button type="button" className="copy-btn" onClick={() => void copy(id, value)} aria-label={label}>
-                {copied ? <Check size={12} aria-hidden="true"/> : <Copy size={12} aria-hidden="true"/>}
-                {copied ? "Copied" : label}
-            </button>
-        );
     }
 
     function renderBindings(entry: QueryEntry) {
         return entry.bindings && (
             <div className="query-bindings">
                 <span>Bindings</span> <code>{entry.bindings}</code>
-                {copyButton(`bindings-${entry.index}`, "Copy bindings", entry.bindings)}
             </div>
         );
     }
@@ -121,6 +110,7 @@ export function QueryInspector({queries = EMPTY_QUERIES, total}: {queries?: Quer
                     {rows.map(({entries, duration}) => {
                         const first = entries[0];
                         const repeated = entries.length > 1;
+                        const copied = clipboard?.index === first.index && !clipboard.error;
                         return (
                             <li key={first.index} className="query-item">
                                 <div className="query-top">
@@ -128,7 +118,11 @@ export function QueryInspector({queries = EMPTY_QUERIES, total}: {queries?: Quer
                                     <span className="query-time">{timeLabel(duration)}{repeated && " total"}</span>
                                 </div>
                                 <div className="query-item-actions">
-                                    {copyButton(`sql-${first.index}`, "Copy SQL", first.query.sql)}
+                                    <button type="button" className="copy-btn" onClick={() => void copySql(first.index, first.query.sql)}
+                                        aria-label="Copy SQL">
+                                        {copied ? <Check size={12} aria-hidden="true"/> : <Copy size={12} aria-hidden="true"/>}
+                                        {copied ? "Copied" : "Copy SQL"}
+                                    </button>
                                 </div>
                                 {repeated ? <details className="query-repeat">
                                     <summary>{entries.length} executions</summary>
