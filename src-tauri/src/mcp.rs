@@ -26,8 +26,9 @@ pub fn mcp_enable(app: tauri::AppHandle, bridge: tauri::State<Bridge>) -> Result
     }
     let dir = app
         .path()
-        .app_cache_dir()
+        .cache_dir()
         .map_err(|e| e.to_string())?
+        .join("php-sketch")
         .join("mcp");
     std::fs::DirBuilder::new()
         .recursive(true)
