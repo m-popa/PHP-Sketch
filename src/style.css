@@ -1904,6 +1904,63 @@ button.settings-runtime:focus-visible {
     margin-left: 0;
 }
 
+.queries-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-card);
+}
+
+.queries-search {
+    position: relative;
+    display: flex;
+    flex: 1 1 155px;
+    align-items: center;
+    min-width: 0;
+}
+
+.queries-search svg {
+    position: absolute;
+    left: 8px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.queries-search input, .queries-toolbar select {
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-pane);
+    color: var(--text-primary);
+    font: 12px Inter, sans-serif;
+}
+
+.queries-search input {
+    width: 100%;
+    padding-left: 28px;
+}
+
+.queries-group {
+    padding: 6px 8px;
+    gap: 5px;
+    font: 600 12px Inter, sans-serif;
+}
+
+.queries-group[aria-pressed="true"] {
+    border-color: var(--accent-text);
+    color: var(--accent-text);
+}
+
+.queries-filter-count {
+    margin: 0;
+    padding: 0 12px 8px;
+    font: 11px Inter, sans-serif;
+    color: var(--text-muted);
+}
+
 .queries-list {
     list-style: none;
     margin: 0;
@@ -1937,16 +1994,44 @@ button.settings-runtime:focus-visible {
     white-space: nowrap;
 }
 
+.query-item-actions {
+    margin-top: 6px;
+}
+
 .query-bindings {
-    margin-top: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 6px;
     font-size: 11px;
     color: var(--text-muted);
+}
+
+.query-bindings code {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.query-bindings span {
+.query-bindings span, .query-repeat {
     font-family: Inter, sans-serif;
-    margin-right: 4px;
+}
+
+.query-repeat {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.query-repeat summary {
+    cursor: pointer;
+}
+
+.query-occurrence {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--bg-pane);
 }
 
 .queries-empty {

@@ -1,5 +1,6 @@
-import {useEffect, useId, useRef, useState} from "react";
-import {Check, ChevronDown, ChevronRight, CircleAlert, Copy, Database, FileCode, Play, Terminal} from "lucide-react";
+import {useEffect, useRef, useState} from "react";
+import {Check, CircleAlert, Copy, FileCode, Play, Terminal} from "lucide-react";
+import {QueryInspector} from "./QueryInspector";
 import {ResultTree} from "./ResultTree";
 import type {RunResult, Tab} from "../types";
 
@@ -30,12 +31,7 @@ function RunError({error}: {error: RunResult["error"]}) {
 export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () => void}) {
     const [copied, setCopied] = useState(false);
     const [copyError, setCopyError] = useState("");
-    const [queriesOpen, setQueriesOpen] = useState(true);
-    const queryListId = useId();
     const meta = activeTab.result?.meta;
-    const queries = meta?.queries ?? [];
-    const queryCount = Math.max(queries.length, meta?.query_count ?? 0);
-    const querySummary = queryCount > queries.length ? `${queries.length} of ${queryCount}` : String(queryCount);
     const status = activeTab.busy ? "Running" : activeTab.error || activeTab.result?.success === false
         ? "Error" : activeTab.result?.success ? "Success" : "Ready";
     const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -104,42 +100,7 @@ export function OutputPane({activeTab, loadMore}: {activeTab: Tab; loadMore: () 
                 {activeTab.result?.meta?.page_cursor && <button className="secondary" disabled={activeTab.busy} onClick={loadMore}>
                     {activeTab.busy ? "Loading…" : "Load 50 more"}
                 </button>}
-                {queryCount > 0 && (
-                    <section className="queries-section" aria-label="SQL queries">
-                        <button type="button" className="queries-head" aria-expanded={queriesOpen}
-                            aria-controls={queryListId} onClick={() => setQueriesOpen(open => !open)}>
-                            <Database size={15} aria-hidden="true"/>
-                            <span>Queries</span>
-                            <span className="queries-count">{querySummary}</span>
-                            {queries.length > 0 && (
-                                <span className="queries-total">
-                                    {queries.reduce((sum, query) => sum + query.time_ms, 0).toFixed(2)} ms
-                                    {queryCount > queries.length && " shown"}
-                                </span>
-                            )}
-                            {queriesOpen ? <ChevronDown size={14} aria-hidden="true"/> : <ChevronRight size={14} aria-hidden="true"/>}
-                        </button>
-                        <div id={queryListId} hidden={!queriesOpen}>
-                            {queries.length === 0 ? <p className="queries-empty">No query details were retained.</p> : (
-                                <ol className="queries-list">
-                                    {queries.map((query, index) => (
-                                        <li key={index} className="query-item">
-                                            <div className="query-top">
-                                                <code className="query-sql">{query.sql}</code>
-                                                <span className="query-time">{query.time_ms} ms</span>
-                                            </div>
-                                            {query.bindings && query.bindings.length > 0 && (
-                                                <div className="query-bindings">
-                                                    <span>Bindings</span> <code>{JSON.stringify(query.bindings)}</code>
-                                                </div>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
-                        </div>
-                    </section>
-                )}
+                {meta && <QueryInspector key={activeTab.id} queries={meta.queries} total={meta.query_count}/>}
             </div>
             <div className="statusbar">
                 <span className="status-dot" style={activeTab.ssh ? {background: activeTab.ssh.color} : undefined}/>
