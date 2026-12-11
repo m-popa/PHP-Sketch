@@ -1,7 +1,7 @@
 import {invoke} from "@tauri-apps/api/core";
 import {useEffect, useRef, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
-import {FolderOpen, KeyRound, LockKeyhole, Server, Trash2, X} from "lucide-react";
+import {CheckCircle2, CircleAlert, FlaskConical, FolderOpen, KeyRound, LoaderCircle, LockKeyhole, Plus, Server, Terminal, Trash2, X} from "lucide-react";
 
 export type SshConnection = {
     id: string;
@@ -36,8 +36,8 @@ function emptyConn(): SshConnection {
         label: "",
         host: "",
         port: 22,
-        user: "forge",
-        appFolder: "/home/forge/",
+        user: "ploi",
+        appFolder: "/home/ploi/",
         privateKey: "~/.ssh/id_rsa",
         phpPath: "php",
         color: COLORS[0],
@@ -73,8 +73,9 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
         setSaveMessage("Connection saved");
     };
 
+    useEffect(() => { modalRef.current?.focus(); }, []);
+
     useEffect(() => {
-        modalRef.current?.focus();
         const closeOnEscape = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 event.preventDefault();
@@ -102,28 +103,30 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
         if (typeof selected === "string") setDraft({...draft, privateKey: selected});
     };
 
-    const valid = draft.host.trim() && draft.user.trim() && draft.appFolder.trim();
+    const valid = Boolean(draft.host.trim() && draft.user.trim() && draft.appFolder.trim())
+        && Number.isInteger(draft.port) && draft.port >= 1 && draft.port <= 65535;
+    const canConnect = valid && (draft.authMethod !== "password" || Boolean(password));
     const [testing, setTesting] = useState(false);
-    const [feedback, setFeedback] = useState("");
+    const [feedback, setFeedback] = useState<{ok: boolean; message: string} | null>(null);
     const attempt = useRef(0);
     useEffect(() => {
-        setFeedback("");
+        setFeedback(null);
         return () => { attempt.current++; };
     }, [draft, password]);
 
     async function testConnection() {
         const id = ++attempt.current;
         setTesting(true);
-        setFeedback("");
+        setFeedback(null);
         try {
             const version = await invoke<string>("test_ssh_connection", {ssh: {
                 host: draft.host, port: draft.port, user: draft.user, app_folder: draft.appFolder,
                 auth_method: draft.authMethod ?? "key", private_key: draft.privateKey,
                 password: draft.authMethod === "password" ? password : undefined, php_path: draft.phpPath,
             }});
-            if (id === attempt.current) setFeedback(`Connected. PHP ${version} is available in the application folder.`);
+            if (id === attempt.current) setFeedback({ok: true, message: `Connected. PHP ${version} is available in the application folder.`});
         } catch (error) {
-            if (id === attempt.current) setFeedback(`Connection test failed. ${String(error)}`);
+            if (id === attempt.current) setFeedback({ok: false, message: `Connection test failed. ${String(error)}`});
         } finally {
             setTesting(false);
         }
@@ -133,150 +136,169 @@ export function SshModal({connections, activeSsh, onSave, onConnect, onDisconnec
     return (
         <div className="modal-backdrop">
             <div className="modal-card ssh-modal-card" ref={modalRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="SSH Connections">
-                <div className="modal-head">
-                    <span><Server size={15}/> SSH Connections</span>
-                    <div className="modal-actions">
-                        {activeSsh && (
-                            <button type="button" className="secondary" onClick={() => { passwords.delete(identity(activeSsh)); onDisconnect(); onClose(); }}>
-                                Disconnect
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            className="secondary"
-                            disabled={!valid}
-                            onClick={() => upsert({...draft, label: draft.label.trim() || draft.host.trim()})}
-                        >
-                            {saveMessage && savedSnapshot.current === JSON.stringify({...draft, label: draft.label.trim() || draft.host.trim()}) ? "Saved" : "Save"}
-                        </button>
-                        <button
-                            type="button"
-                            className="run-button"
-                            disabled={!valid || (draft.authMethod === "password" && !password)}
-                            onClick={() => {
-                                const saved = {...draft, label: draft.label.trim() || draft.host.trim()};
-                                if (saved.authMethod === "password") passwords.set(identity(saved), password);
-                                else passwords.delete(identity(saved));
-                                upsert(saved);
-                                onConnect(saved);
-                                onClose();
-                            }}
-                        >
-                            {isSaved ? "Connect" : "Save & Connect"}
-                        </button>
-                        <button type="button" className="tab-close" onClick={onClose} aria-label="Close">
-                            <X size={16}/>
-                        </button>
+                <header className="modal-head ssh-header">
+                    <div className="ssh-title">
+                        <span className="ssh-title-icon"><Terminal size={19} aria-hidden="true"/></span>
+                        <h2>SSH connections</h2>
                     </div>
-                </div>
+                    <button type="button" className="tab-close" onClick={onClose} aria-label="Close">
+                        <X size={18}/>
+                    </button>
+                </header>
 
-                <div className="modal-body">
-                    <aside className="ssh-list">
-                        <button type="button" className="secondary ssh-new" onClick={() => select(emptyConn())}>
-                            + New Connection
-                        </button>
+                <div className="modal-body ssh-body">
+                    <aside className="ssh-list" aria-label="Saved servers">
+                        <div className="ssh-list-heading">
+                            <h3>Saved servers</h3>
+                            <button type="button" className="secondary ssh-new" onClick={() => select(emptyConn())}>
+                                <Plus size={14} aria-hidden="true"/> New
+                            </button>
+                        </div>
+                        {connections.length === 0 && <p className="ssh-empty">Saved connections will appear here.</p>}
                         {connections.map((c) => (
-                            <div
-                                key={c.id}
-                                className={`ssh-item${draft.id === c.id ? " active" : ""}`}
-                                onClick={() => select(c)}
-                            >
-                                <span className="ssh-dot" style={{background: c.color}}/>
-                                <span className="ssh-name">{c.label || c.host}</span>
-                                <button
-                                    type="button"
-                                    className="tab-close"
-                                    aria-label="Delete"
-                                    onClick={(e) => { e.stopPropagation(); remove(c.id); }}
-                                >
-                                    <Trash2 size={12}/>
+                            <div key={c.id} className={`ssh-item${draft.id === c.id ? " active" : ""}`}>
+                                <button type="button" className="ssh-select" onClick={() => select(c)}
+                                    aria-pressed={draft.id === c.id}>
+                                    <span className="ssh-dot" style={{background: c.color}}/>
+                                    <span className="ssh-server">
+                                        <strong>{c.label || c.host}</strong>
+                                        <small>{c.user}@{c.host}{c.port !== 22 ? `:${c.port}` : ""}</small>
+                                    </span>
+                                    {activeSsh?.id === c.id && <CheckCircle2 size={14} aria-label="Active in this tab"/>}
+                                </button>
+                                <button type="button" className="tab-close" aria-label={`Delete ${c.label || c.host}`}
+                                    onClick={() => remove(c.id)}>
+                                    <Trash2 size={13}/>
                                 </button>
                             </div>
                         ))}
                     </aside>
 
                     <div className="ssh-form">
-                        <div className="ssh-grid">
-                            <label>
-                                <span>Label</span>
-                                <input value={draft.label} placeholder="Production" onChange={(e) => setDraft({...draft, label: e.target.value})}/>
-                            </label>
-                            <div className="ssh-host-row">
-                                <label className="flex-1">
-                                    <span>Host</span>
-                                    <input value={draft.host} placeholder="192.168.1.10" onChange={(e) => { setPassword(""); setDraft({...draft, host: e.target.value}); }}/>
-                                </label>
-                                <label className="ssh-port">
-                                    <span>Port</span>
-                                    <input type="number" value={draft.port} onChange={(e) => { setPassword(""); setDraft({...draft, port: Number(e.target.value) || 22}); }}/>
-                                </label>
-                            </div>
-                            <label>
-                                <span>Username</span>
-                                <input value={draft.user} placeholder="forge" onChange={(e) => { setPassword(""); setDraft({...draft, user: e.target.value}); }}/>
-                            </label>
-                            <label>
-                                <span>Application Folder</span>
-                                <input value={draft.appFolder} placeholder="/home/forge/app" onChange={(e) => setDraft({...draft, appFolder: e.target.value})}/>
-                            </label>
-                        </div>
-
-                        <fieldset className="ssh-auth">
-                            <legend>Authentication</legend>
+                        <section className="ssh-section" aria-labelledby="ssh-server-heading">
+                            <h3 id="ssh-server-heading"><Server size={15} aria-hidden="true"/> Server</h3>
                             <div className="ssh-grid">
-                                {([{value: "key", label: "SSH key", Icon: KeyRound},
-                                    {value: "password", label: "Password", Icon: LockKeyhole}] as const).map(({value, label, Icon}) => (
-                                    <label key={value} className="ssh-auth-option">
-                                        <input type="radio" name="ssh-auth-method" value={value}
-                                            checked={(draft.authMethod ?? "key") === value}
-                                            onChange={() => setDraft({...draft, authMethod: value})}/>
-                                        <Icon size={15} aria-hidden="true"/>
-                                        <span>{label}</span>
+                                <div className="ssh-host-row">
+                                    <label className="flex-1">
+                                        <span>Host</span>
+                                        <input value={draft.host} placeholder="192.168.1.10" onChange={(e) => { setPassword(""); setDraft({...draft, host: e.target.value}); }}/>
                                     </label>
-                                ))}
+                                    <label className="ssh-port">
+                                        <span>Port</span>
+                                        <input type="number" min={1} max={65535} placeholder="22" value={draft.port || ""} onChange={(e) => { setPassword(""); setDraft({...draft, port: Number(e.target.value)}); }}/>
+                                    </label>
+                                </div>
+                                <label>
+                                    <span>Label</span>
+                                    <input value={draft.label} placeholder="Production" onChange={(e) => setDraft({...draft, label: e.target.value})}/>
+                                </label>
+                                <label>
+                                    <span>Username</span>
+                                    <input value={draft.user} placeholder="ploi" onChange={(e) => { setPassword(""); setDraft({...draft, user: e.target.value}); }}/>
+                                </label>
                             </div>
-                        </fieldset>
-                        {draft.authMethod === "password" ? <label>
-                            <span>Password (this session only)</span>
-                            <input type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)}/>
-                        </label> : <label>
-                            <span>Private Key</span>
-                            <div className="ssh-key-row">
-                                <input value={draft.privateKey} placeholder="~/.ssh/id_rsa" onChange={(e) => setDraft({...draft, privateKey: e.target.value})}/>
-                                <button type="button" className="secondary" onClick={pickKey}><FolderOpen size={14}/> Select</button>
-                            </div>
-                        </label>}
+                        </section>
 
-                        <div className="ssh-grid">
-                            <label>
-                                <span>PHP binary path</span>
-                                <input value={draft.phpPath} placeholder="php" onChange={(e) => setDraft({...draft, phpPath: e.target.value})}/>
-                            </label>
-                            <div>
-                                <span className="ssh-field-label">Color</span>
-                                <div className="ssh-colors">
-                                    {COLORS.map((c) => (
-                                        <button
-                                            key={c}
-                                            type="button"
-                                            className={`ssh-swatch${draft.color === c ? " active" : ""}`}
-                                            style={{background: c}}
-                                            onClick={() => setDraft({...draft, color: c})}
-                                        />
+                        <section className="ssh-section" aria-labelledby="ssh-auth-heading">
+                            <h3 id="ssh-auth-heading"><LockKeyhole size={15} aria-hidden="true"/> Authentication</h3>
+                            <fieldset className="ssh-auth" aria-labelledby="ssh-auth-heading">
+                                <div className="ssh-grid">
+                                    {([{value: "key", label: "SSH key", Icon: KeyRound},
+                                        {value: "password", label: "Password", Icon: LockKeyhole}] as const).map(({value, label, Icon}) => (
+                                        <label key={value} className="ssh-auth-option">
+                                            <input type="radio" name="ssh-auth-method" value={value}
+                                                checked={(draft.authMethod ?? "key") === value}
+                                                onChange={() => setDraft({...draft, authMethod: value})}/>
+                                            <Icon size={15} aria-hidden="true"/>
+                                            <span>{label}</span>
+                                        </label>
                                     ))}
                                 </div>
+                            </fieldset>
+                            {draft.authMethod === "password" ? <label>
+                                <span>Password (this session only)</span>
+                                <input type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)}/>
+                            </label> : <label>
+                                <span>Private Key</span>
+                                <div className="ssh-key-row">
+                                    <input value={draft.privateKey} placeholder="~/.ssh/id_rsa" onChange={(e) => setDraft({...draft, privateKey: e.target.value})}/>
+                                    <button type="button" className="secondary" onClick={pickKey}><FolderOpen size={14}/> Select</button>
+                                </div>
+                            </label>}
+                        </section>
+
+                        <section className="ssh-section" aria-labelledby="ssh-project-heading">
+                            <h3 id="ssh-project-heading"><FolderOpen size={15} aria-hidden="true"/> Remote project</h3>
+                            <label>
+                                <span>Application folder</span>
+                                <input value={draft.appFolder} placeholder="/home/ploi/example.com"
+                                    onChange={(e) => setDraft({...draft, appFolder: e.target.value})}/>
+                            </label>
+                            <div className="ssh-grid">
+                                <label>
+                                    <span>PHP binary path</span>
+                                    <input value={draft.phpPath} placeholder="php" onChange={(e) => setDraft({...draft, phpPath: e.target.value})}/>
+                                </label>
+                                <div>
+                                    <span className="ssh-field-label">Color</span>
+                                    <div className="ssh-colors">
+                                        {COLORS.map((c) => (
+                                            <button
+                                                key={c}
+                                                type="button"
+                                                className={`ssh-swatch${draft.color === c ? " active" : ""}`}
+                                                aria-label={`Connection color ${c}`}
+                                                aria-pressed={draft.color === c}
+                                                style={{background: c}}
+                                                onClick={() => setDraft({...draft, color: c})}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div>
-                            <button type="button" className="secondary" onClick={testConnection}
-                                disabled={testing || !valid || (draft.authMethod === "password" && !password)}>
-                                {testing ? "Testing…" : "Test Connection"}
-                            </button>
-                            <p role="status" className="muted">{feedback}</p>
-                            <p role="status" className="muted">{saveMessage}</p>
-                        </div>
+                        </section>
                     </div>
                 </div>
+
+                <footer className="ssh-footer">
+                    {(testing || feedback || saveMessage) && (
+                        <div role="status" className={`ssh-feedback${feedback ? feedback.ok ? " success" : " error" : ""}`}>
+                            {testing ? <LoaderCircle size={16} aria-hidden="true"/> : feedback?.ok === false
+                                ? <CircleAlert size={16} aria-hidden="true"/> : <CheckCircle2 size={16} aria-hidden="true"/>}
+                            <span>{testing ? "Checking SSH access and PHP…" : feedback?.message ?? saveMessage}</span>
+                        </div>
+                    )}
+                    <div className="ssh-footer-actions">
+                        <div className="modal-actions">
+                            <button type="button" className="secondary" onClick={testConnection} disabled={testing || !canConnect}>
+                                <FlaskConical size={14} aria-hidden="true"/> Test connection
+                            </button>
+                            {activeSsh && (
+                                <button type="button" className="secondary" onClick={() => {
+                                    passwords.delete(identity(activeSsh));
+                                    onDisconnect();
+                                    onClose();
+                                }}>Disconnect</button>
+                            )}
+                        </div>
+                        <div className="modal-actions">
+                            <button type="button" className="secondary" disabled={!valid}
+                                onClick={() => upsert({...draft, label: draft.label.trim() || draft.host.trim()})}>
+                                {saveMessage && savedSnapshot.current === JSON.stringify({...draft, label: draft.label.trim() || draft.host.trim()}) ? "Saved" : "Save"}
+                            </button>
+                            <button type="button" className="run-button" disabled={!canConnect} onClick={() => {
+                                const saved = {...draft, label: draft.label.trim() || draft.host.trim()};
+                                if (saved.authMethod === "password") passwords.set(identity(saved), password);
+                                else passwords.delete(identity(saved));
+                                upsert(saved);
+                                onConnect(saved);
+                                onClose();
+                            }}>
+                                <Terminal size={14} aria-hidden="true"/> {isSaved ? "Connect" : "Save & Connect"}
+                            </button>
+                        </div>
+                    </div>
+                </footer>
             </div>
         </div>
     );

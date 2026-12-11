@@ -2,7 +2,7 @@ import {version} from "../package.json";
 import {shortcutConflict} from "./lib/shortcuts";
 import {useEffect, useState} from "react";
 import {open} from "@tauri-apps/plugin-dialog";
-import {Cpu, FolderOpen, Info, Keyboard, Plug, RotateCcw, Settings, X} from "lucide-react";
+import {Check, ChevronRight, Cpu, FolderOpen, Info, Keyboard, Plug, RotateCcw, Search, Settings, X} from "lucide-react";
 
 export type PhpBinary = {
     path: string;
@@ -89,8 +89,17 @@ type Props = {
     onClose: () => void;
 };
 
+const SETTINGS_SECTIONS = [
+    {id: "shortcuts", title: "Shortcuts", Icon: Keyboard},
+    {id: "php", title: "PHP", Icon: Cpu},
+    {id: "mcp", title: "MCP", Icon: Plug},
+    {id: "about", title: "About", Icon: Info},
+] as const;
+
 export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPhpPathChange, onClose, mcpContainer}: Props) {
-    const [tab, setTab] = useState<"shortcuts" | "php" | "mcp" | "about">("shortcuts");
+    const [tab, setTab] = useState<(typeof SETTINGS_SECTIONS)[number]["id"]>("shortcuts");
+    const [customPath, setCustomPath] = useState(() => phpBinaries.some(binary => binary.path === phpPath) ? "" : phpPath);
+    const [pathError, setPathError] = useState("");
     const [search, setSearch] = useState("");
     const [shortcutError, setShortcutError] = useState("");
     const [recording, setRecording] = useState<ShortcutAction | null>(null);
@@ -117,107 +126,123 @@ export function SettingsModal({keybindings, onChange, phpBinaries, phpPath, onPh
         return () => window.removeEventListener("keydown", onKeyDown, true);
     }, [recording, keybindings, onChange]);
 
+    const detectedPath = phpBinaries.some(binary => binary.path === phpPath);
+    const customActive = Boolean(phpPath) && !detectedPath;
+    const selectRuntime = (path: string) => {
+        setPathError("");
+        onPhpPathChange(path);
+    };
+
+    const browseRuntime = async () => {
+        setPathError("");
+        try {
+            const selected = await open({directory: false, multiple: false, title: "Select PHP binary"});
+            if (typeof selected === "string") setCustomPath(selected);
+        } catch (error) {
+            setPathError(String(error));
+        }
+    };
+
     const entries = (Object.keys(ACTION_LABELS) as ShortcutAction[]).filter((action) =>
         ACTION_LABELS[action].toLowerCase().includes(search.toLowerCase())
     );
 
     return (
         <div className="modal-backdrop" onClick={onClose}>
-            <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-                <div className="modal-head">
-                    <span><Settings size={15}/> Settings</span>
-                    <div className="modal-actions">
-                        {tab === "shortcuts" && (
-                            <button
-                                type="button"
-                                className="secondary"
-                                onClick={() => onChange({...DEFAULT_KEYBINDINGS})}
-                            >
-                                <RotateCcw size={13}/> Reset Defaults
-                            </button>
-                        )}
-                        <button type="button" className="tab-close" onClick={onClose} aria-label="Close">
-                            <X size={16}/>
-                        </button>
+            <div className="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title"
+                onClick={(e) => e.stopPropagation()}>
+                <header className="modal-head settings-header">
+                    <div className="settings-title">
+                        <span className="settings-title-icon"><Settings size={19} aria-hidden="true"/></span>
+                        <h2 id="settings-title">Settings</h2>
                     </div>
-                </div>
+                    <button type="button" className="tab-close" onClick={onClose} aria-label="Close settings">
+                        <X size={18}/>
+                    </button>
+                </header>
 
-                <div className="modal-body">
-                    <aside className="ssh-list">
-                        <div
-                            className={`ssh-item${tab === "shortcuts" ? " active" : ""}`}
-                            onClick={() => setTab("shortcuts")}
-                        >
-                            <Keyboard size={14}/>
-                            <span>Shortcuts</span>
-                        </div>
-                        <div
-                            className={`ssh-item${tab === "php" ? " active" : ""}`}
-                            onClick={() => setTab("php")}
-                        >
-                            <Cpu size={14}/>
-                            <span>PHP</span>
-                        </div>
-                        <button type="button" className={`ssh-item mcp-settings-nav${tab === "mcp" ? " active" : ""}`}
-                            onClick={() => setTab("mcp")}>
-                            <Plug size={14} aria-hidden="true"/>
-                            <span>MCP</span>
-                        </button>
-                        <div
-                            className={`ssh-item${tab === "about" ? " active" : ""}`}
-                            onClick={() => setTab("about")}
-                        >
-                            <Info size={14}/>
-                            <span>About</span>
-                        </div>
-                    </aside>
+                <div className="settings-body">
+                    <nav className="settings-nav" aria-label="Settings sections">
+                        {SETTINGS_SECTIONS.map(({id, title, Icon}) => (
+                            <button key={id} type="button" aria-current={tab === id ? "true" : undefined}
+                                onClick={() => {
+                                    setRecording(null);
+                                    setTab(id);
+                                }}>
+                                <Icon size={16} aria-hidden="true"/>
+                                <span>{title}</span>
+                                {tab === id && <ChevronRight className="settings-nav-chevron" size={14} aria-hidden="true"/>}
+                            </button>
+                        ))}
+                    </nav>
 
-                    <div className="ssh-form">
+                    <div className="settings-content">
                         {tab === "mcp" ? <div ref={mcpContainer}/> : tab === "php" ? (
                             <div className="php-settings">
-                                <label>
-                                    <span>Standalone PHP default</span>
-                                    <select
-                                        className="php-select-input"
-                                        value={phpBinaries.some((b) => b.path === phpPath) ? phpPath : ""}
-                                        onChange={(e) => onPhpPathChange(e.target.value)}
-                                    >
-                                        <option value="">Automatic (PATH / installed PHP)</option>
-                                        {phpBinaries.map((b) => (
-                                            <option key={b.path} value={b.path}>{b.label}</option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label>
-                                    <span>Custom PHP Binary Path</span>
-                                    <div className="ssh-key-row">
-                                        <input
-                                            value={phpPath}
-                                            placeholder="/opt/homebrew/bin/php"
-                                            onChange={(e) => onPhpPathChange(e.target.value)}
-                                        />
-                                        <button
-                                            type="button"
-                                            className="secondary"
-                                            onClick={async () => {
-                                                const selected = await open({directory: false, multiple: false, title: "Select PHP binary"});
-                                                if (typeof selected === "string") onPhpPathChange(selected);
-                                            }}
-                                        >
-                                            <FolderOpen size={14}/> Select
+                                <div className="settings-section-head">
+                                    <h3>Default PHP runtime</h3>
+                                    <p>Used for local snippets opened without a project.</p>
+                                </div>
+                                <div className="settings-runtime-list" aria-label="PHP runtimes">
+                                    <button type="button" className="settings-runtime" aria-pressed={!phpPath}
+                                        onClick={() => selectRuntime("")}>
+                                        <span><strong>Automatic</strong><small>Use PHP from PATH or an installed binary</small></span>
+                                        {!phpPath && <Check size={16} aria-hidden="true"/>}
+                                    </button>
+                                    {phpBinaries.map(binary => (
+                                        <button key={binary.path} type="button" className="settings-runtime"
+                                            aria-pressed={phpPath === binary.path} onClick={() => selectRuntime(binary.path)}>
+                                            <span>
+                                                <strong>{binary.label}</strong>
+                                                <small className="settings-path" title={binary.path}>{binary.path}</small>
+                                            </span>
+                                            {phpPath === binary.path && <Check size={16} aria-hidden="true"/>}
                                         </button>
+                                    ))}
+                                    {customActive && (
+                                        <div className="settings-runtime settings-runtime-current" role="status">
+                                            <span><strong>Custom binary in use</strong><small className="settings-path">{phpPath}</small></span>
+                                            <Check size={16} aria-hidden="true"/>
+                                        </div>
+                                    )}
+                                </div>
+                                <form className="settings-custom-runtime" onSubmit={(event) => {
+                                    event.preventDefault();
+                                    if (customPath.trim()) selectRuntime(customPath.trim());
+                                }}>
+                                    <label htmlFor="settings-php-path">Custom PHP binary</label>
+                                    <div className="settings-path-row">
+                                        <input id="settings-php-path" value={customPath} placeholder="/opt/homebrew/bin/php"
+                                            spellCheck={false} onChange={(event) => setCustomPath(event.target.value)}/>
+                                        <button type="button" className="secondary" onClick={browseRuntime}>
+                                            <FolderOpen size={14} aria-hidden="true"/> Browse
+                                        </button>
+                                        <button type="submit" className="run-button"
+                                            disabled={!customPath.trim() || customPath.trim() === phpPath}>Use path</button>
                                     </div>
-                                </label>
+                                    {pathError && <p role="alert" className="error-block">{pathError}</p>}
+                                </form>
                             </div>
                         ) : tab === "shortcuts" ? (
                             <>
-                                <input
-                                    placeholder="Search shortcuts…"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
+                                <div className="settings-section-head settings-shortcuts-head">
+                                    <h3>Keyboard shortcuts</h3>
+                                    <button type="button" className="secondary" onClick={() => {
+                                        setRecording(null);
+                                        setShortcutError("");
+                                        onChange({...DEFAULT_KEYBINDINGS});
+                                    }}>
+                                        <RotateCcw size={13} aria-hidden="true"/> Reset defaults
+                                    </button>
+                                </div>
+                                <label className="settings-search">
+                                    <Search size={15} aria-hidden="true"/>
+                                    <input type="search" aria-label="Search shortcuts" placeholder="Search shortcuts"
+                                        value={search} onChange={(e) => setSearch(e.target.value)}/>
+                                </label>
                                 {shortcutError && <p role="alert" className="error-block">{shortcutError}</p>}
                                 <div className="shortcuts-list">
+                                    {entries.length === 0 && <p className="muted">No matching shortcuts.</p>}
                                     {entries.map((action) => {
                                         const isRec = recording === action;
                                         return (
