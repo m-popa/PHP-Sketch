@@ -3,7 +3,7 @@ import {sshPassword} from "../SshModal";
 import {invoke} from "@tauri-apps/api/core";
 import type {Tab, RunResult} from "../types";
 type Pending = {id: string; cancelled: boolean; prepared: boolean};
-export function useSnippetRunner(tabs: Tab[], activeTab: Tab, phpPath: string, refreshPhp: () => void,
+export function useSnippetRunner(tabs: Tab[], activeTab: Tab, phpPath: string,
     updateTab: (id: string, patch: Partial<Tab>, expectedRunId?: string) => void) {
     const running = useRef(new Map<string, Pending>());
     async function cancel(record: Pending) {
@@ -56,7 +56,6 @@ export function useSnippetRunner(tabs: Tab[], activeTab: Tab, phpPath: string, r
         } finally {
             if (record.prepared) await invoke("finish_run", {runId: record.id}).catch(console.error);
             running.current.delete(tab.id);
-            refreshPhp();
         }
     }
     return {runSnippet: () => execute(), loadMore: () => execute(true), stopSnippet};

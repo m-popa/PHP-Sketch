@@ -1,6 +1,6 @@
 [package]
 name = "php-sketch"
-version = "0.5.8"
+version = "0.5.9"
 description = "A local Laravel developer workbench"
 authors = ["PHP Sketch contributors"]
 edition = "2021"

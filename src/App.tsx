@@ -34,7 +34,7 @@ export default function App() {
     const php = usePhpRuntime(activeTab);
     const indexableProject = activeTab.ssh || activeTab.docker ? "" : activeTab.project;
     const projectIndex = useProjectIndex(indexableProject, php.runtime?.path);
-    const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, php.refresh, updateTab);
+    const {runSnippet, stopSnippet, loadMore} = useSnippetRunner(tabs, activeTab, php.phpPath, updateTab);
     const openProjectPath = (path: string) => {
         updateTab(activeTab.id, {project: path, phpPath: null, ssh: null, docker: undefined, result: null, error: ""});
         if (path) setRecentProjects((prev) => [path, ...prev.filter((p) => p !== path)].slice(0, 10));
