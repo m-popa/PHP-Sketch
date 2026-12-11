@@ -80,7 +80,7 @@ export function McpPanel(props: Props) {
     if (!props.container) return null;
     return createPortal(
         <section className="mcp-controls">
-            <h2>MCP agent integration</h2>
+            <h2>PHP Sketch MCP</h2>
             <p>Let an agent open PHP drafts in new tabs. Review each draft before running it.</p>
             <button type="button" className="secondary" disabled={pending} onClick={toggle}>
                 {socket ? "Disable MCP" : "Enable MCP for this session"}

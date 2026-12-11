@@ -2,8 +2,6 @@
 
 A local-first PHP scratchpad for macOS with first-class Laravel support. Run snippets against your app, inspect the results, and save useful code for later. Built with Tauri, Rust, React, and Monaco.
 
-Formerly **Laravel Lab**.
-
 ## Get started
 
 Download a macOS build from [GitHub Releases](https://github.com/m-popa/PHP-Sketch/releases), or build from source using the instructions below.
@@ -76,13 +74,17 @@ inside your installed app (adjust the path if you installed it elsewhere):
 ```json
 {
   "mcpServers": {
-    "laravel-lab": {
+    "php-sketch": {
       "command": "/Applications/PHP Sketch.app/Contents/MacOS/laravel-lab",
       "args": ["--mcp", "PASTE_SOCKET_PATH_HERE"]
     }
   }
 }
 ```
+
+If your MCP client displays an old server label, rename the entry in its
+configuration to `php-sketch` and reconnect. Keep the executable path shown
+above for an installation named `PHP Sketch.app`.
 
 The agent can read the selected local project and PHP path, and queue PHP drafts
 in new tabs. Review a draft and click **Run** when ready. To share run status and

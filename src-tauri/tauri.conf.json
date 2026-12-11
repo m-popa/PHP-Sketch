@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PHP Sketch",
-  "version": "0.5.5",
+  "mainBinaryName": "laravel-lab",
+  "version": "0.5.6",
   "identifier": "dev.laravellab.app",
   "build": {
     "beforeDevCommand": "npm run dev",

@@ -175,7 +175,11 @@ fn serve_io(path: &str, mut input: impl BufRead, mut output: impl Write) -> std:
         let response = match request["method"].as_str() {
             Some("initialize") => Ok(json!({
                 "protocolVersion":"2025-11-25","capabilities":{"tools":{}},
-                "serverInfo":{"name":"laravel-lab","version":env!("CARGO_PKG_VERSION")}
+                "serverInfo":{
+                    "name":"php-sketch",
+                    "title":"PHP Sketch",
+                    "version":env!("CARGO_PKG_VERSION")
+                }
             })),
             Some("ping") => Ok(json!({})),
             Some("tools/list") => Ok(tools.clone()),
@@ -254,7 +258,8 @@ mod tests {
             .unwrap()
         };
         assert_eq!(responses.len(), 5);
-        assert_eq!(responses[0]["result"]["serverInfo"]["name"], "laravel-lab");
+        assert_eq!(responses[0]["result"]["serverInfo"]["name"], "php-sketch");
+        assert_eq!(responses[0]["result"]["serverInfo"]["title"], "PHP Sketch");
         assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 3);
         assert_eq!(content(2), context);
         assert_eq!(content(3)["queued"], true);

@@ -1,12 +1,12 @@
 [package]
-name = "laravel-lab"
-version = "0.5.5"
+name = "php-sketch"
+version = "0.5.6"
 description = "A local Laravel developer workbench"
 authors = ["PHP Sketch contributors"]
 edition = "2021"
 
 [lib]
-name = "laravel_lab_lib"
+name = "php_sketch_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
